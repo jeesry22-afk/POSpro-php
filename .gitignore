@@ -1,0 +1,10 @@
+/storage/database/*
+!/storage/database/.gitkeep
+/storage/backups/*
+!/storage/backups/.gitkeep
+/storage/logs/*
+!/storage/logs/.gitkeep
+/storage/sessions/*
+!/storage/sessions/.gitkeep
+/storage/testing/*
+!/storage/testing/.gitkeep

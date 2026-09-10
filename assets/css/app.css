@@ -1,0 +1,37 @@
+/* Server-rendered screens: native links, forms, disclosure menus and print pages. */
+.sr-only,.nav-checkbox{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.nav-checkbox:focus-visible~.workspace .mobile-toggle{outline:3px solid #91baff;outline-offset:3px}
+.disabled{opacity:.45;cursor:default;pointer-events:none}
+.date-form,.pos-search,.payment-tools,.export-row{display:flex;align-items:center;gap:9px}
+.date-form .button{min-height:40px}.date-form select{max-width:215px}
+.header-menu{position:relative}.header-menu summary{list-style:none;cursor:pointer}.header-menu summary::-webkit-details-marker{display:none}
+.header-menu .dropdown{top:47px;right:0}.header-menu summary:focus-visible{outline:3px solid #91baff;outline-offset:4px}
+.global-search input{padding-right:48px}.search-submit{position:absolute;right:6px;top:4px;background:transparent;border:0;color:#7186a8;width:34px;height:34px}.search-submit .icon{width:18px}
+.product-art img{width:90%;height:90%;object-fit:contain}.product-tile .product-art img{width:90px;height:90px}.product-tile{width:100%;height:100%}
+.pos-search .search-wrap{flex:1}.pos-search input{width:100%}.pos-search .button{min-height:42px}
+.cart-quantity{width:54px;padding:7px 4px;text-align:center;font-size:12px}.cart .button.small{margin-top:12px}.cart{scroll-margin-top:96px}.cart .grand-total{margin-bottom:18px}
+.payment-method{color:#101b36}.payment-tools{margin-top:11px}.payment-confirmation{margin-top:17px;font-size:12px;line-height:1.6}.receipt-preview-link{margin-top:12px;min-height:48px}
+.flash{display:flex;align-items:center;gap:12px;background:#e7f7ee;border:1px solid #caebd8;color:#237345;padding:13px 16px;border-radius:8px;margin-bottom:20px;font-size:13px;line-height:1.6}.flash .icon{flex-shrink:0;width:20px}.flash-error{background:#fff0f2;border-color:#f8d9df;color:#b33145}
+.editor-panel{max-width:850px;padding:26px}.editor-panel .field input,.editor-panel .field select{min-height:42px}.editor-panel .payment-note{margin-top:20px}
+.order-link{font-weight:600;color:#16243f;text-decoration:underline;text-decoration-color:#c2d7f3;text-underline-offset:4px}.order-link:hover{color:var(--blue)}
+.export-row{justify-content:flex-end;padding-top:17px}.pagination a,.pagination span{width:34px;height:35px;padding:0}.table-scroll{scrollbar-width:thin}
+.chart-mobile{display:none}.panel-header>span.muted{font-size:11px}.tabs .tab:hover,.tabs .tab:focus{color:var(--blue);border-bottom-color:var(--blue)}
+.receipt-panel{max-width:600px;margin:0 auto;padding:25px}.receipt-logo{font-size:26px;margin-bottom:16px}.receipt-actions{flex-wrap:wrap}.receipt .total-row strong{overflow-wrap:anywhere;max-width:65%}
+.print-page{padding:28px;background:#f5f7fb}.print-instructions{max-width:560px;margin:0 auto 24px;padding:20px;border:1px solid #dce6f5;border-radius:8px;background:white;font-size:13px;line-height:1.8}.print-instructions p{margin:6px 0 12px}.print-sheet{background:white;margin:0 auto;padding:15px;box-shadow:0 4px 20px #20304010}.paper-80mm{width:80mm}.paper-58mm{width:58mm}.paper-a4{width:190mm;max-width:100%}
+@media(min-width:1450px){.product-tile .product-art img{width:120px;height:120px}}
+@media(max-width:1180px){.filters{flex-wrap:wrap}.filters .search-wrap{flex-basis:100%}.filters select{flex:1}.date-form select{max-width:170px}}
+@media(max-width:700px){
+    .nav-checkbox:checked~.sidebar{transform:translateX(0)}.nav-checkbox:checked~.mobile-scrim{display:block;position:fixed;inset:0;background:#13264480;z-index:29}
+    .nav-checkbox~.sidebar .sidebar-close{display:flex;cursor:pointer}.mobile-toggle{cursor:pointer}
+    .profile-text{display:none}.profile-button>.icon{display:none}.header-menu .dropdown{position:fixed;top:59px;right:13px;width:280px}
+    .date-form{gap:5px;flex-wrap:wrap;justify-content:flex-end}.date-form select{max-width:142px}.date-form .button{min-height:29px;padding:5px 8px;font-size:10px}
+    .page-heading:has(.date-form)>div{min-width:0}.page-heading .date-form{flex-shrink:0;max-width:145px}
+    .orders-filter{flex-wrap:wrap;gap:9px}.orders-filter .search-wrap{width:auto;flex:1;min-width:160px}.orders-filter select{max-width:125px}.orders-filter .button{padding:9px 11px;min-height:36px;font-size:11px}
+    .filters .search-wrap{flex-basis:100%}.filters .button{min-height:35px;font-size:11px;padding:7px 10px}
+    .chart-desktop{display:none}.chart-mobile{display:block}.pos-search{gap:7px}.pos-search input{font-size:11px;padding-left:33px}.pos-search .button{font-size:11px;padding:9px 11px}
+    .export-row{flex-wrap:wrap}.export-row .button{font-size:10px}.editor-panel{padding:19px}.receipt-panel{padding:17px}.flash{font-size:12px;padding:11px 13px}.receipt-actions .button{font-size:11px}
+    .print-page{padding:15px}.print-sheet{max-width:100%}.login-options a{font-size:12px}
+}
+@media print{
+    .print-page{padding:0;background:white}.print-instructions{display:none}.print-sheet{box-shadow:none;padding:0;margin:0 auto;color:black}.print-sheet.paper-80mm{width:76mm}.print-sheet.paper-58mm{width:54mm}.print-sheet.paper-a4{width:180mm}.print-sheet .receipt *{color:black!important}.print-sheet .grand-total{background:none;border-top:1px solid black}.print-sheet table{white-space:normal}.print-sheet .receipt-barcode{break-inside:avoid}@page{margin:8mm}
+}
