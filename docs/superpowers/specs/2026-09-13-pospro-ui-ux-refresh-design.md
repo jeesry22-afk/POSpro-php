@@ -1,13 +1,13 @@
 # POSPro UI/UX Refresh Design
 
 Date: 2026-09-13
-Status: Approved in conversation; awaiting written-spec review
+Status: Revised and approved in conversation; awaiting written-spec review
 
 ## Context
 
 POSPro is a server-rendered PHP point-of-sale application used by store managers, cashiers, and stock associates. Its blue visual identity is recognizable, but the interface has accumulated conflicting presentation rules across `base.css`, `app.css`, and `readability.css`. The same controls are assigned different font sizes, spacing, borders, gradients, and responsive behavior depending on cascade order. The new checkout scanner controls expose this problem through weak grouping and cramped vertical rhythm.
 
-The refresh will preserve the existing brand and PHP-only interaction model while establishing one coherent, responsive, accessible interface across the complete application.
+The refresh will preserve the existing brand and server-authoritative PHP interaction model while establishing one coherent, responsive, accessible interface across the complete application. Its checkout and payment-success experience will draw visual inspiration from [Logic8's Philippine POS demonstration](https://www.tiktok.com/@logic8corp/video/7623527130881641748): image-led product browsing, soft layered surfaces, a focused success summary, and a receipt that visually feeds from a printer slot. POSPro will adapt those ideas for general merchandise rather than reproduce Logic8 branding or restaurant-specific workflows.
 
 ## Goals
 
@@ -18,12 +18,16 @@ The refresh will preserve the existing brand and PHP-only interaction model whil
 - Meet practical WCAG 2.2 AA expectations for contrast, focus, semantics, and pointer targets.
 - Preserve all existing business workflows, URLs, permissions, and server-rendered behavior.
 - Replace conflicting CSS overrides with clear ownership and reusable component rules.
+- Add a polished payment-success workspace with an accessible receipt-feed animation and automatic browser print-dialog handoff.
 
 ## Non-goals
 
 - Replacing PHP views with a JavaScript framework.
 - Changing checkout, payment, inventory, reporting, authentication, or authorization logic.
-- Adding dark mode, animations that require JavaScript, or a third-party component library.
+- Adding dark mode, a JavaScript application framework, or a third-party component library.
+- Adding restaurant concepts such as tables, kitchen tickets, ingredients, takeout modes, or food modifiers.
+- Adding direct ESC/POS, USB, or network-printer communication before the client selects supported printer hardware.
+- Adding email receipt delivery before an email provider, sender identity, and delivery policy are configured.
 - Redesigning the POSPro logo or replacing the established blue brand direction.
 - Changing stored business data or database schemas.
 
@@ -32,6 +36,8 @@ The refresh will preserve the existing brand and PHP-only interaction model whil
 The visual style is a modern operational dashboard: clean light surfaces, strong navy text, restrained blue accents, subtle elevation, crisp outline SVG icons, and compact-but-comfortable information density. Decorative gradients are reduced. Color communicates hierarchy and status but is always supported by text or icons.
 
 The interface uses one primary call to action per task area. Secondary actions use neutral or outlined treatments; destructive actions use a consistent danger treatment and remain spatially separated from primary actions.
+
+Checkout uses image-led merchandise cards and an emphasized order panel. Payment success shifts to a softer, celebratory layer over a visually subdued catalog, with a green print action and an animated thermal-receipt preview. This reference-inspired state remains recognizably POSPro through its blue foundation, typography, icon language, and retail terminology.
 
 ## CSS Architecture
 
@@ -52,6 +58,18 @@ Owns:
 - checkout and payment layouts;
 - dashboard, reporting, inventory, products, orders, staff, settings, login, receipt, and print-specific composition;
 - screen-specific responsive adaptations that cannot be expressed by shared components.
+
+### `assets/js/receipt-print.js`
+
+This is the only required client-side behavior introduced by the refresh. It loads only on the newly completed payment-success receipt state and owns:
+
+- starting and pausing the receipt-feed presentation;
+- waiting for animation completion before calling `window.print()`;
+- skipping the motion delay when `prefers-reduced-motion` is active;
+- restoring controls after the print dialog closes or is cancelled;
+- leaving the existing print link usable when script execution is unavailable.
+
+It does not calculate totals, mutate an order, generate receipt content, or determine whether payment succeeded. Those responsibilities remain server-side.
 
 ### `readability.css`
 
@@ -125,6 +143,44 @@ On wide desktop screens, Current Order uses `clamp(380px, 38%, 560px)` and remai
 
 On tablets, checkout uses a balanced split when enough width remains for both catalog and order. Below that threshold it becomes a single column. On phones, the order is placed after Quick Add and before the product catalog so scanning, verification, and payment remain the primary workflow.
 
+### General-merchandise language
+
+Product cards and order lines use product image, item name, product code or barcode, price, quantity, and stock status. Category examples include apparel, electronics, household goods, stationery, and general merchandise. Receipts use item code, quantity, unit price, subtotal, tax, payment method, amount received, change, cashier, and customer. Food modifiers, kitchen routing, table numbers, ingredients, and takeout labels are excluded.
+
+## Payment-success and Printing Experience
+
+### Composition
+
+After PHP saves a completed payment, POSPro redirects to a dedicated success state for that receipt. The product catalog remains visible as a softly blurred and subdued background, while an opaque foreground workspace protects text contrast and focus clarity.
+
+The foreground contains:
+
+- a left confirmation panel with Payment Successful, order/invoice number, total paid, amount received, change, New Order, and the primary green Print Receipt action;
+- a right receipt stage with a horizontal printer slot and the fully rendered retail receipt emerging below it;
+- a compact pause/replay control for the presentation.
+
+Email Receipt is not shown because no email-delivery service exists. The interface must not contain nonfunctional controls merely to match the reference.
+
+### Data and interaction flow
+
+1. PHP validates and commits the payment transaction.
+2. PHP clears the session cart and redirects with the completed order identifier.
+3. PHP loads and renders the authoritative receipt and success summary.
+4. Pressing Print Receipt starts the receipt-feed animation.
+5. `receipt-print.js` responds to animation completion, with a timeout fallback, and opens `window.print()`.
+6. Closing or cancelling the system dialog restores the success controls and leaves the receipt visible.
+7. Pressing New Order returns to checkout with an empty cart.
+
+The receipt animation never represents transaction progress. It occurs only after a saved sale and therefore cannot create a false success state.
+
+### Animation and printing behavior
+
+The receipt begins clipped behind the printer slot and moves downward using `transform` and opacity only, avoiding layout reflow. Motion is short, purposeful, and interruptible. Pause stops only the visual feed; it cannot interrupt or reverse a completed sale. Replay repeats the presentation without opening the print dialog unless the cashier uses Print Receipt again.
+
+For `prefers-reduced-motion: reduce`, the receipt appears fully extended and printing opens immediately after the print action. Print media rules hide the success workspace, background, slot, controls, and animation artifacts, leaving only the existing black-on-white receipt at the configured 58mm, 80mm, or A4 dimensions.
+
+If JavaScript is blocked, the visible Print Receipt control follows the existing server-rendered print-preview route, from which the cashier can invoke browser printing manually. Direct printer access remains outside this release.
+
 ## Screen-specific Treatment
 
 - Dashboard: consistent statistic cards, report period controls, chart panels, and recent-order table.
@@ -135,6 +191,7 @@ On tablets, checkout uses a balanced split when enough width remains for both ca
 - Staff: shared search, staff identity rows, statuses, and editor form.
 - Settings: stable section navigation, consistent panel forms and switches, readable helper text, and a clear final Save Changes action.
 - Payment: balanced order summary and payment method panels, clear amount hierarchy, consistent payment controls, and a dominant Complete Payment action.
+- Payment success: subdued catalog backdrop, focused confirmation panel, animated receipt stage, accessible print controls, and a clear New Order exit.
 - Login: same type, color, control, focus, and spacing system while retaining its distinct entry-screen composition.
 - Receipt and print: screen previews use shared presentation rules; print dimensions and black-on-white output remain unchanged.
 
@@ -174,12 +231,14 @@ Required behavior:
 
 Existing server-side validation remains authoritative. Errors must state what happened and what the user should do next. Submitted safe values continue to be preserved through the current old-input mechanism, except the scanner field, which clears to prevent accidental code concatenation. Search filters, reporting periods, cart contents, and checkout customer data continue to survive their existing navigation flows.
 
+The payment-success UI renders only for an order that the signed-in cashier is authorized to view. Reloading the page or replaying the animation does not resubmit payment. Print cancellation is a normal UI outcome rather than a transaction error; the cashier remains on the completed receipt and may print again or start a new order.
+
 ## Verification
 
 Implementation is complete only when:
 
 - the existing PHP integration suite passes;
-- tests continue to prove pages contain no required JavaScript;
+- tests prove all workflows remain server-rendered and only the completed payment-success receipt loads the scoped printing enhancement;
 - scanner success, repeated scan, unknown code, inactive product, out-of-stock product, and manual entry remain covered;
 - all main routes render with one page heading and no PHP warnings;
 - desktop, tablet, 375-pixel phone, and phone landscape layouts are inspected;
@@ -187,6 +246,9 @@ Implementation is complete only when:
 - keyboard navigation reaches all controls in logical order with visible focus;
 - responsive tables, mobile navigation, forms, checkout, payment, and print preview remain usable;
 - `prefers-reduced-motion` removes nonessential transitions;
+- Print Receipt animates once per activation, invokes the system print dialog after the feed completes, and remains repeatable after dialog cancellation;
+- the no-script fallback reaches a printable server-rendered receipt;
+- printed output excludes the catalog backdrop, success panels, printer slot, and controls;
 - CSS no longer relies on cascade conflicts from `readability.css`.
 
 ## Rollout Strategy
@@ -195,9 +257,10 @@ The work should be implemented from shared foundations outward:
 
 1. establish tokens and shared components;
 2. consolidate the application shell and remove the override dependency;
-3. refine Quick Add and checkout composition;
-4. align remaining data, form, settings, payment, login, and receipt screens;
-5. verify responsive and accessibility requirements;
-6. run the complete regression suite and resolve visual regressions without changing business behavior.
+3. refine Quick Add, merchandise cards, and checkout composition;
+4. build the payment-success workspace and isolated receipt-print enhancement;
+5. align remaining data, form, settings, payment, login, and receipt screens;
+6. verify responsive, animation, print, and accessibility requirements;
+7. run the complete regression suite and resolve visual regressions without changing transaction behavior.
 
 This order keeps each stage reviewable and ensures screen-specific work consumes stable shared components.
