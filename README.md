@@ -131,8 +131,10 @@ resources/
     staff/                  Staff list and editor
 assets/
   css/
-    base.css                Shared shell, component, and responsive foundations
-    app.css                 Screen layouts, accessibility refinements, charts, and print styles
+    base.css                Original visual styles and responsive rules
+    app.css                 Server forms, checkout layout, navigation, and print styles
+    readability.css         Existing readable type, controls, cards, and chart refinements
+    receipt-success.css     Isolated completed-payment and receipt animation styles
   js/
     receipt-print.js        Progressive receipt-feed animation and print-dialog handoff
   images/                   Branding and product SVG artwork

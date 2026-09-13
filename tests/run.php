@@ -103,7 +103,8 @@ try {
         $response=request('index.php?page='.$page);
         check($response['status']===200,$page.' returned an error');
         check(dom($response['body'])->query('//main[@id="content"]//h1')->length===1,$page.' was not server-rendered');
-        check(!str_contains($response['body'],'readability.css'),$page.' still loads the retired override stylesheet');
+        check(str_contains($response['body'],'assets/css/readability.css'),$page.' is missing the established visual stylesheet');
+        check(!str_contains($response['body'],'receipt-success.css'),$page.' loads payment-success styles outside the completed-payment screen');
         check(!preg_match('/<script\b|\bon(?:click|change|submit)\s*=/i',$response['body']),$page.' contains JavaScript');
     }
     echo "PASS: All screens render as HTML without JavaScript\n";
@@ -151,7 +152,7 @@ try {
     $noCsrf=request('index.php?page=products',['action'=>'product_save'],null,false);
     check($noCsrf['status']===403,'CSRF validation failed');
     foreach(['storage/database/pospro.sqlite','storage/sessions/','app/Services/checkout.php','config/app.php','database/schema.php','resources/views/settings/index.php','tests/run.php','scripts/empty-store.php'] as $private) check(request($private,null,null,false)['status']===403,'Private path accessible: '.$private);
-    foreach(['assets/css/base.css','assets/css/app.css','assets/js/receipt-print.js','assets/images/favicon.svg','assets/images/pos-terminal.svg','assets/images/products/mug.svg'] as $asset) check(request($asset,null,null,false)['status']===200,'Asset not found: '.$asset);
+    foreach(['assets/css/base.css','assets/css/app.css','assets/css/readability.css','assets/css/receipt-success.css','assets/js/receipt-print.js','assets/images/favicon.svg','assets/images/pos-terminal.svg','assets/images/products/mug.svg'] as $asset) check(request($asset,null,null,false)['status']===200,'Asset not found: '.$asset);
     echo "PASS: CSRF protection and private file access\n";
 
     $scannerPage=request('index.php?page=pos');
@@ -193,9 +194,10 @@ try {
     check($successXPath->query('//section[@data-print-experience and @aria-labelledby="payment-success-title"]')->length===1,'Completed checkout did not render the payment-success experience');
     check($successXPath->query('//a[@data-print-receipt and contains(@href,"print=1")]')->length===1,'Payment-success screen has no print-ready fallback');
     check($successXPath->query('//button[@data-pause-receipt and @aria-pressed="false"]')->length===1,'Receipt animation has no accessible pause control');
-    check($successXPath->query('//script[@src="assets/js/receipt-print.js" and @defer]')->length===1,'Receipt print enhancement was not loaded after payment');
+    check($successXPath->query('//link[starts-with(@href,"assets/css/receipt-success.css?v=")]')->length===1,'Payment-success styles were not isolated to their own stylesheet');
+    check($successXPath->query('//script[starts-with(@src,"assets/js/receipt-print.js?v=") and @defer]')->length===1,'Receipt print enhancement was not loaded after payment');
     $savedReceipt=request('index.php?page=receipt&id='.$orderId);
-    check(!str_contains($savedReceipt['body'],'data-print-experience') && !str_contains($savedReceipt['body'],'receipt-print.js'),'Order history receipt incorrectly replayed the payment-success experience');
+    check(!str_contains($savedReceipt['body'],'data-print-experience') && !str_contains($savedReceipt['body'],'receipt-print.js') && !str_contains($savedReceipt['body'],'receipt-success.css'),'Order history receipt incorrectly replayed the payment-success experience');
     check(str_contains($receipt['body'],'₱1.38'),'Receipt does not show correct change');
     post_action('payment','complete_payment',$payload);
     check((int)scalar($db,'SELECT COUNT(*) FROM orders')===$initialOrders+1,'Repeated payment created a duplicate order');
