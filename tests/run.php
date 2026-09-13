@@ -103,6 +103,7 @@ try {
         $response=request('index.php?page='.$page);
         check($response['status']===200,$page.' returned an error');
         check(dom($response['body'])->query('//main[@id="content"]//h1')->length===1,$page.' was not server-rendered');
+        check(!str_contains($response['body'],'readability.css'),$page.' still loads the retired override stylesheet');
         check(!preg_match('/<script\b|\bon(?:click|change|submit)\s*=/i',$response['body']),$page.' contains JavaScript');
     }
     echo "PASS: All screens render as HTML without JavaScript\n";
@@ -150,8 +151,23 @@ try {
     $noCsrf=request('index.php?page=products',['action'=>'product_save'],null,false);
     check($noCsrf['status']===403,'CSRF validation failed');
     foreach(['storage/database/pospro.sqlite','storage/sessions/','app/Services/checkout.php','config/app.php','database/schema.php','resources/views/settings/index.php','tests/run.php','scripts/empty-store.php'] as $private) check(request($private,null,null,false)['status']===403,'Private path accessible: '.$private);
-    foreach(['assets/css/base.css','assets/css/app.css','assets/css/readability.css','assets/images/favicon.svg','assets/images/pos-terminal.svg','assets/images/products/mug.svg'] as $asset) check(request($asset,null,null,false)['status']===200,'Asset not found: '.$asset);
+    foreach(['assets/css/base.css','assets/css/app.css','assets/js/receipt-print.js','assets/images/favicon.svg','assets/images/pos-terminal.svg','assets/images/products/mug.svg'] as $asset) check(request($asset,null,null,false)['status']===200,'Asset not found: '.$asset);
     echo "PASS: CSRF protection and private file access\n";
+
+    $scannerPage=request('index.php?page=pos');
+    $scannerXPath=dom($scannerPage['body']);
+    check($scannerXPath->query('//form[@id="scan-code"]//input[@name="product_code" and @autofocus]')->length===1,'Scanner input is not ready for scans');
+    post_action('pos','cart_scan',['product_code'=>'cof-001']);
+    $scanned=post_action('pos','cart_scan',['product_code'=>'COF-001']);
+    check(dom($scanned['body'])->query('//input[@name="quantities[6]" and @value="2"]')->length===1,'Repeated scans did not increase the order quantity');
+    check(str_contains($scanned['body'],'Code: COF-001'),'Current order does not show the product code');
+    $unknown=post_action('pos','cart_scan',['product_code'=>'NOT-A-REAL-CODE']);
+    check(str_contains($unknown['body'],'No product matches code'),'Unknown scan did not show a useful error');
+    check(dom($unknown['body'])->query('//input[@name="quantities[6]" and @value="2"]')->length===1,'Unknown scan changed the current order');
+    $outOfStockScan=post_action('pos','cart_scan',['product_code'=>'CHO-001']);
+    check(str_contains($outOfStockScan['body'],'no more stock available'),'Out-of-stock scan was accepted');
+    post_action('pos','cart_clear');
+    echo "PASS: Scanner and manual product-code entry update the current order safely\n";
 
     foreach([6,6,7,8,9] as $id) post_action('pos','cart_add',['id'=>$id]);
     $pos=request('index.php?page=pos');
@@ -173,6 +189,13 @@ try {
     check((int)scalar($db,'SELECT total FROM orders WHERE id='.$orderId)===2862,'Saved total is wrong');
     check(str_ends_with(scalar($db,'SELECT created_at FROM orders WHERE id='.$orderId),'+08:00'),'Checkout saved a timestamp outside Philippine time');
     check((int)scalar($db,'SELECT stock FROM products WHERE id=6')===62,'Stock was not reduced');
+    $successXPath=dom($receipt['body']);
+    check($successXPath->query('//section[@data-print-experience and @aria-labelledby="payment-success-title"]')->length===1,'Completed checkout did not render the payment-success experience');
+    check($successXPath->query('//a[@data-print-receipt and contains(@href,"print=1")]')->length===1,'Payment-success screen has no print-ready fallback');
+    check($successXPath->query('//button[@data-pause-receipt and @aria-pressed="false"]')->length===1,'Receipt animation has no accessible pause control');
+    check($successXPath->query('//script[@src="assets/js/receipt-print.js" and @defer]')->length===1,'Receipt print enhancement was not loaded after payment');
+    $savedReceipt=request('index.php?page=receipt&id='.$orderId);
+    check(!str_contains($savedReceipt['body'],'data-print-experience') && !str_contains($savedReceipt['body'],'receipt-print.js'),'Order history receipt incorrectly replayed the payment-success experience');
     check(str_contains($receipt['body'],'₱1.38'),'Receipt does not show correct change');
     post_action('payment','complete_payment',$payload);
     check((int)scalar($db,'SELECT COUNT(*) FROM orders')===$initialOrders+1,'Repeated payment created a duplicate order');
@@ -182,6 +205,11 @@ try {
     $product=post_action('products&edit=0','product_save',['id'=>0,'name'=>'PHP Canvas Tote','sku'=>'PHP-TOTE-001','category'=>'Apparel','price'=>'15.50','stock'=>10,'reorder_level'=>5,'supplier'=>'Test Supply','active'=>1]);
     $productId=(int)scalar($db,"SELECT id FROM products WHERE sku='PHP-TOTE-001'");
     check($productId>0,'Product creation failed');
+    post_action('products&edit=0','product_save',['id'=>0,'name'=>'Generated Code Product','sku'=>'','category'=>'Apparel','price'=>'10.00','stock'=>5,'reorder_level'=>2,'supplier'=>'Test Supply','active'=>1]);
+    $generatedCode=(string)scalar($db,"SELECT sku FROM products WHERE name='Generated Code Product'");
+    check((bool)preg_match('/^POS-\d{6}(?:-\d+)?$/D',$generatedCode),'Blank product code was not generated safely');
+    $duplicate=post_action('products&edit=0','product_save',['id'=>0,'name'=>'Duplicate Code Product','sku'=>strtolower($generatedCode),'category'=>'Apparel','price'=>'10.00','stock'=>5,'reorder_level'=>2,'supplier'=>'Test Supply','active'=>1]);
+    check(str_contains($duplicate['body'],'product code is already in use'),'Product codes are not unique regardless of letter case');
     $productForm=request('index.php?page=products&edit='.$productId);
     check(str_contains($productForm['body'],'Price (₱)'),'Product price field does not label pesos');
     $productValues=form_values($productForm['body'],'product_save');
@@ -286,7 +314,7 @@ try {
     check(is_file($resetResult['backup']),'Reset did not create a backup');
     $backupDb=new PDO('sqlite:'.$resetResult['backup']);
     check((int)scalar($backupDb,'SELECT COUNT(*) FROM orders')===$beforeResetOrders,'Backup lost order records');
-    check((int)scalar($backupDb,'SELECT COUNT(*) FROM products')===13,'Backup lost product records');
+    check((int)scalar($backupDb,'SELECT COUNT(*) FROM products')===14,'Backup lost product records');
     check(scalar($backupDb,'PRAGMA integrity_check')==='ok','Backup is not a valid database');
     foreach(['products','orders','order_items','movements'] as $table) check((int)scalar($db,'SELECT COUNT(*) FROM '.$table)===0,'Reset left '.$table.' records');
     check((int)scalar($db,'SELECT COUNT(*) FROM users')===2,'Reset removed real accounts or kept sample staff');

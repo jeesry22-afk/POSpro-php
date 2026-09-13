@@ -23,7 +23,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if ($error instanceof ValidationError) {
             $message = $error->getMessage();
         } elseif ($error instanceof PDOException && str_contains($error->getMessage(), 'UNIQUE constraint')) {
-            $message = 'That SKU or email is already in use.';
+            $message = 'That product code or email is already in use.';
         } else {
             $message = 'The request could not be saved. Please try again.';
         }
@@ -74,5 +74,11 @@ if ($page === 'receipt') {
         exit;
     }
 }
+$paymentSuccess = $page === 'receipt'
+    && !empty($receipt)
+    && query_text('completed') === '1'
+    && empty($receipt['preview'])
+    && empty($receipt['test'])
+    && ($receipt['status'] ?? '') === 'Completed';
 
 require $config['views'] . '/layouts/document.php';

@@ -131,9 +131,10 @@ resources/
     staff/                  Staff list and editor
 assets/
   css/
-    base.css                Original visual styles and responsive rules
-    app.css                 PHP form, navigation, and print styles
-    readability.css         Type, colored surfaces, controls, and responsive charts
+    base.css                Shared shell, component, and responsive foundations
+    app.css                 Screen layouts, accessibility refinements, charts, and print styles
+  js/
+    receipt-print.js        Progressive receipt-feed animation and print-dialog handoff
   images/                   Branding and product SVG artwork
 storage/                    Generated files; not application source code
   database/pospro.sqlite    Active store database

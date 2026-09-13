@@ -16,7 +16,7 @@ page_heading('Products','Manage your product catalog, prices, and inventory.',is
     <?php stat_card('Inactive Products',count(array_filter($products,fn($p)=>!(int)$p['active'])),'ban','red-card','Hidden from checkout'); ?>
 </div>
 <form method="get" class="panel filters"><input type="hidden" name="page" value="products">
-    <div class="search-wrap"><?= icon('search') ?><input name="q" value="<?= e($q) ?>" placeholder="Search products by name, SKU, or category…" aria-label="Search products"></div>
+    <div class="search-wrap"><?= icon('search') ?><input name="q" value="<?= e($q) ?>" placeholder="Search products by name, product code, or category…" aria-label="Search products"></div>
     <select name="category" aria-label="Filter by category"><option value="">All Categories</option><?php select_options($categories,$category); ?></select>
     <select name="status" aria-label="Filter by status"><option value="">All Statuses</option><?php select_options(['Active','Low Stock','Inactive'],$status); ?></select>
     <select name="sort" aria-label="Sort products"><?php select_options(['Catalog Order','Newest First','Name A–Z','Price: Low to High'],$sort); ?></select>
@@ -27,7 +27,7 @@ page_heading('Products','Manage your product catalog, prices, and inventory.',is
     <div class="table-scroll"><table><thead><tr><th><span class="sr-only">Select</span></th><th>Product</th><th>Category</th><th>Price</th><th>Stock</th><th>Status</th><?php if(is_manager()): ?><th>Actions</th><?php endif ?></tr></thead><tbody>
     <?php foreach($rows as $p): ?><tr>
         <td><input type="checkbox" class="checkbox" name="ids[]" value="<?= (int)$p['id'] ?>" aria-label="Select <?= e($p['name']) ?>"></td>
-        <td><div class="product-cell"><?= product_art($p['image']) ?><div><strong><?= e($p['name']) ?></strong><small>SKU: <?= e($p['sku']) ?></small></div></div></td>
+        <td><div class="product-cell"><?= product_art($p['image']) ?><div><strong><?= e($p['name']) ?></strong><small>Code: <?= e($p['sku']) ?></small></div></div></td>
         <td><?= e($p['category']) ?></td><td><?= money($p['price']) ?></td><td><?= (int)$p['stock'] ?></td><td><?= badge(product_status($p)) ?></td>
         <?php if(is_manager()): ?><td><a class="icon-button" href="<?= e(url('products',['edit'=>$p['id']])) ?>" aria-label="Edit <?= e($p['name']) ?>"><?= icon('edit') ?></a></td><?php endif ?>
     </tr><?php endforeach ?>

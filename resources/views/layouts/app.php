@@ -3,6 +3,7 @@ $navigation=[['dashboard','Dashboard','home'],['pos','POS / Checkout','cart'],['
 $activePage=$page==='payment'?'pos':($page==='receipt'?'orders':$page);
 $lowStock=array_filter($snapshot['products'],fn($p)=>(int)$p['active'] && (int)$p['stock']<=(int)$p['reorder_level']);
 ?>
+<a class="skip-link" href="#content">Skip to main content</a>
 <input type="checkbox" class="nav-checkbox" id="nav-toggle" aria-label="Toggle navigation">
 <label class="mobile-scrim" for="nav-toggle" aria-hidden="true"></label>
 <aside class="sidebar">
@@ -20,7 +21,7 @@ $lowStock=array_filter($snapshot['products'],fn($p)=>(int)$p['active'] && (int)$
         <label class="icon-button mobile-toggle" for="nav-toggle" aria-label="Open navigation"><?= icon('menu') ?></label>
         <form method="get" class="search-wrap global-search" action="index.php">
             <input type="hidden" name="page" value="products">
-            <?= icon('search') ?><input name="q" placeholder="Search products by name, SKU, or category…" aria-label="Search the store" accesskey="k">
+            <?= icon('search') ?><input name="q" placeholder="Search products by name, code, or category…" aria-label="Search the store" accesskey="k">
             <button type="submit" class="search-submit" aria-label="Search"><?= icon('arrow') ?></button>
         </form>
         <div class="topbar-right">

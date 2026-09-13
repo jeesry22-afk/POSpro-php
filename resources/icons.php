@@ -44,4 +44,6 @@ return [
     'peso' => '<circle cx="12" cy="12" r="10"/><path d="M9 18V6h4a4 4 0 0 1 0 8H9M6 9h12M6 12h12"/>',
     'trash' => '<path d="M3 6h18M8 6V2h8v4M5 6l1 16h12l1-16M10 10v8m4-8v8"/>',
     'edit' => '<path d="m14 5 5 5M4 20l5-1L20 8a2.1 2.1 0 0 0-5-5L4 14l-1 6Z"/>',
+    'pause' => '<path d="M8 5v14M16 5v14"/>',
+    'play' => '<path d="m8 5 11 7-11 7V5Z"/>',
 ];
