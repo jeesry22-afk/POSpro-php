@@ -2,7 +2,7 @@
 $products=array_values(array_filter($snapshot['products'],fn($p)=>(int)$p['active'] && matches($p['name'].' '.$p['sku'],$q) && (!$category||$p['category']===$category)));
 $categories=array_unique(array_column($snapshot['products'],'category'));
 $cart=cart_details($db,$_SESSION['cart']??[],$settings);
-page_heading('POS / Checkout','A good day starts with a great checkout.','<span class="button">'.icon('store').' '.e($settings['store_name'] ?: 'Your Store').'</span>');
+page_heading('POS / Checkout','A good day starts with a great checkout.');
 if(!can_sell()): ?><div class="notice">Your role can browse the catalog. A cashier or store manager can complete sales.</div><?php endif ?>
 <div class="pos-grid">
     <section class="pos-catalog">

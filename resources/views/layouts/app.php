@@ -25,6 +25,11 @@ $lowStock=array_filter($snapshot['products'],fn($p)=>(int)$p['active'] && (int)$
             <button type="submit" class="search-submit" aria-label="Search"><?= icon('arrow') ?></button>
         </form>
         <div class="topbar-right">
+            <?php if(is_manager()): ?>
+                <a class="store-context" href="<?= e(url('settings')) ?>" aria-label="Open settings for <?= e($settings['store_name'] ?: 'Main Store') ?>"><?= icon('store') ?><span><?= e($settings['store_name'] ?: 'Main Store') ?></span><?= icon('chevron') ?></a>
+            <?php else: ?>
+                <span class="store-context"><?= icon('store') ?><span><?= e($settings['store_name'] ?: 'Main Store') ?></span></span>
+            <?php endif ?>
             <details class="header-menu"><summary class="icon-button notification-button" aria-label="Stock notifications"><?= icon('bell') ?><?php if($lowStock): ?><span class="notification-dot"></span><?php endif ?></summary>
                 <div class="dropdown"><h3>Stock Notifications</h3>
                 <?php foreach($lowStock as $p): ?><a href="<?= e(url('inventory',['q'=>$p['sku']])) ?>"><span class="red"><?= icon('alert') ?></span><div><?= e($p['name']) ?><p><?= (int)$p['stock'] ?> left · Reorder at <?= (int)$p['reorder_level'] ?></p></div></a><?php endforeach ?>

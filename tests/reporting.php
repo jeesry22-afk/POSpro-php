@@ -44,6 +44,23 @@ function verify_reporting(): void {
     ];
     $stock = chart_data([],30,$movements,$anchor);
     check(array_sum(array_column($stock,'value'))===12 && array_sum(array_column($stock,'second'))===4,'Stock chart does not separate received and used correctly');
+    $preview = [
+        ['label'=>'Jan','date'=>'2024-01-01','value'=>0,'second'=>2],
+        ['label'=>'Feb','date'=>'2024-02-01','value'=>30,'second'=>8],
+        ['label'=>'Mar','date'=>'2024-03-01','value'=>12,'second'=>4],
+    ];
+    ob_start(); line_chart($preview); $salesChart=(string)ob_get_clean();
+    check(str_contains($salesChart,'class="chart-area chart-area-primary"'),'Sales chart is missing its shaded area');
+    check(str_contains($salesChart,'class="chart-line chart-line-primary"'),'Sales chart is missing its animated line');
+    check(substr_count($salesChart,'class="chart-point chart-point-primary"')===3,'Sales chart does not render a marker for every data point');
+    check(str_contains($salesChart,' C'),'Sales chart path is not smoothly curved');
+    check(str_contains($salesChart,'>'.currency_symbol()),'Sales chart axis is missing peso labels');
+    ob_start(); line_chart($preview,true); $stockChart=(string)ob_get_clean();
+    check(str_contains($stockChart,'class="chart-line chart-line-secondary"'),'Inventory chart is missing its second animated series');
+    check(substr_count($stockChart,'class="chart-point chart-point-secondary"')===3,'Inventory chart does not render second-series markers');
+    $chartStyles=(string)file_get_contents(dirname(__DIR__).'/assets/css/readability.css');
+    check(str_contains($chartStyles,'@keyframes chart-line-draw'),'Chart line-drawing animation is missing');
+    check(str_contains($chartStyles,'prefers-reduced-motion: reduce'),'Chart animation does not preserve reduced-motion support');
     $crossYear = new DateTimeImmutable('2025-01-01',$zone);
     [$start, $end] = period_bounds(7,$crossYear);
     check($start->format('Y-m-d')==='2024-12-30' && $end->format('Y-m-d')==='2025-01-06','Week crossing New Year is incorrect');
