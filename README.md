@@ -1,6 +1,6 @@
 # POSPro — PHP edition
 
-POSPro is a server-rendered PHP application with SQLite storage. PHP renders every screen, SVG chart, and receipt, processes normal HTML forms, and keeps the current cart in the session. The application uses HTML and CSS for presentation and requires no JavaScript, Node.js, npm, Composer, or build step.
+POSPro is a server-rendered PHP application with SQLite storage. PHP renders every screen, SVG chart, and receipt, processes normal HTML forms, and keeps the current cart in the session. The application uses HTML and CSS for presentation and requires no Node.js, npm, Composer, or build step. A small JavaScript enhancement enables barcode scanning on checkout without selecting the code field; manual code entry also works without JavaScript.
 
 ## Run with XAMPP
 
@@ -29,7 +29,7 @@ The active database is `storage/database/pospro.sqlite`; backups are in `storage
 ## Try a checkout
 
 1. First add your real products through **Products → Add Product**, including prices and opening stock. Review your store details and tax rate in **Settings**. Then open **POS / Checkout** and add items to the order.
-2. Edit quantities if needed. **Update Quantities** saves the changes; quantity 0 removes an item. **Proceed to Payment** also applies the submitted quantities.
+2. Scan items with an Enter-sending keyboard barcode scanner anywhere on the active checkout page, or enter a product code in **Scan or enter product code**. Automatic detection recognizes codes of 3 to 50 characters, with at most 100 ms between keys and an average of at most 50 ms. Edit quantities if needed. **Update Quantities** saves the changes; quantity 0 removes an item. **Proceed to Payment** also applies the submitted quantities.
 3. Enter an optional customer name and select **Proceed to Payment**.
 4. Select Cash, Card, or GCash.
 5. For cash, enter the amount received and click **Calculate Change**. **Use Exact Amount** fills the order total. **Complete Payment** validates the amount again before saving.
@@ -72,7 +72,7 @@ C:\xampp\php\php.exe tests\run.php
 
 The tests start a separate PHP server on port **8082** and submit real HTTP form requests using PHP cURL. They create an isolated database under `storage/testing/runs/` and verify that your store database remains unchanged. Previous screenshots are kept in `storage/testing/screenshots/`.
 
-The suite covers empty installation and owner setup, calendar charts and leap years, server-rendered screens, login, CSRF, private file protection, checkout totals, stock deduction, duplicate payments, product editing, stock adjustments, settings, receipt markup, external-payment records, refunds, staff permissions, exports, sign-out, and store reset with backup and cart invalidation. It does not perform visual browser automation.
+The suite covers empty installation and owner setup, calendar charts and leap years, server-rendered screens, login, CSRF, private file protection, checkout totals, stock deduction, duplicate payments, product editing, stock adjustments, settings, receipt markup, external-payment records, refunds, staff permissions, exports, sign-out, and store reset with backup and cart invalidation. It does not perform visual browser automation. The scanner keyboard tests run separately with `node tests/checkout-scanner.test.js` when Node.js is available; Node.js is not needed to run the application.
 
 ## Clear store records
 
@@ -136,6 +136,7 @@ assets/
     readability.css         Existing readable type, controls, cards, and chart refinements
     receipt-success.css     Isolated completed-payment and receipt animation styles
   js/
+    checkout-scanner.js     Checkout barcode detection outside the code field
     receipt-print.js        Progressive receipt-feed animation and print-dialog handoff
   images/                   Branding and product SVG artwork
 storage/                    Generated files; not application source code
@@ -148,6 +149,7 @@ storage/                    Generated files; not application source code
     screenshots/            Previous visual test output
 tests/
   run.php                   PHP-only integration test suite
+  checkout-scanner.test.js  Scanner keyboard and focus behavior checks
   fixtures.php              Checkout fixtures for isolated tests only
   reporting.php             Calendar and chart aggregation checks
 scripts/

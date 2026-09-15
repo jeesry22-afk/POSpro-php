@@ -9,9 +9,8 @@ if(!can_sell()): ?><div class="notice">Your role can browse the catalog. A cashi
         <?php if(can_sell()): ?><form method="post" class="scanner-entry" action="<?= e(url('pos',['q'=>$q,'category'=>$category])) ?>" id="scan-code">
             <?= action_field('cart_scan') ?>
             <label for="product-code">Scan or enter product code</label>
-            <div class="pos-search"><div class="search-wrap"><?= icon('tag') ?><input id="product-code" name="product_code" type="text" maxlength="50" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Scan barcode or type product code" aria-describedby="scanner-help" autofocus required></div><button class="button primary" type="submit">Add to Order</button></div>
-            <small id="scanner-help">Keep this field selected, scan the item, and it will be added when the scanner sends Enter.</small>
-        </form><?php endif ?>
+            <div class="pos-search"><div class="search-wrap"><?= icon('tag') ?><input id="product-code" name="product_code" type="text" maxlength="50" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Scan barcode or type product code" autofocus required></div><button class="button primary" type="submit">Add to Order</button></div>
+        </form><script src="assets/js/checkout-scanner.js" nonce="<?= e($checkoutScriptNonce) ?>" defer></script><?php endif ?>
         <form method="get" class="pos-search catalog-search"><input type="hidden" name="page" value="pos"><input type="hidden" name="category" value="<?= e($category) ?>"><div class="search-wrap"><?= icon('search') ?><input name="q" value="<?= e($q) ?>" placeholder="Search catalog by name, product code, or category…" aria-label="Search checkout products"></div><button class="button" type="submit">Search</button></form>
         <nav class="category-tabs" aria-label="Product categories"><a class="category-tab <?= !$category?'active':'' ?>" href="<?= e(url('pos',['q'=>$q])) ?>">All Products</a><?php foreach($categories as $c): ?><a class="category-tab <?= $category===$c?'active':'' ?>" href="<?= e(url('pos',['q'=>$q,'category'=>$c])) ?>"><?= e($c) ?></a><?php endforeach ?></nav>
         <div class="product-grid">

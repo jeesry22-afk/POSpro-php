@@ -105,9 +105,16 @@ try {
         check(dom($response['body'])->query('//main[@id="content"]//h1')->length===1,$page.' was not server-rendered');
         check(str_contains($response['body'],'assets/css/readability.css'),$page.' is missing the established visual stylesheet');
         check(!str_contains($response['body'],'receipt-success.css'),$page.' loads payment-success styles outside the completed-payment screen');
-        check(!preg_match('/<script\b|\bon(?:click|change|submit)\s*=/i',$response['body']),$page.' contains JavaScript');
+        $scripts=dom($response['body'])->query('//script');
+        check($scripts->length===($page==='pos'?1:0),$page.' has unexpected scripts');
+        if($page==='pos') {
+            check($scripts->item(0)->getAttribute('src')==='assets/js/checkout-scanner.js' && $scripts->item(0)->hasAttribute('defer'),'Checkout does not load the scanner listener');
+            $nonce=$scripts->item(0)->getAttribute('nonce');
+            check($nonce!=='' && str_contains($response['headers']['content-security-policy']??'',"script-src 'nonce-".$nonce."'"),'Browser policy blocks the scanner listener');
+        } else check(str_contains($response['headers']['content-security-policy']??'',"script-src 'none'"),$page.' unexpectedly allows scripts');
+        check(!preg_match('/\bon(?:click|change|submit)\s*=/i',$response['body']),$page.' contains inline event handlers');
     }
-    echo "PASS: All screens render as HTML without JavaScript\n";
+    echo "PASS: All screens render as HTML; scanner enhancement is checkout-only\n";
     foreach(['dashboard','inventory','reports'] as $page) {
         foreach([7=>7,30=>(int)date('t'),365=>12] as $range=>$buckets) {
             $response=request('index.php?page='.$page.'&period='.$range);
@@ -152,7 +159,7 @@ try {
     $noCsrf=request('index.php?page=products',['action'=>'product_save'],null,false);
     check($noCsrf['status']===403,'CSRF validation failed');
     foreach(['storage/database/pospro.sqlite','storage/sessions/','app/Services/checkout.php','config/app.php','database/schema.php','resources/views/settings/index.php','tests/run.php','scripts/empty-store.php'] as $private) check(request($private,null,null,false)['status']===403,'Private path accessible: '.$private);
-    foreach(['assets/css/base.css','assets/css/app.css','assets/css/readability.css','assets/css/receipt-success.css','assets/js/receipt-print.js','assets/images/favicon.svg','assets/images/pos-terminal.svg','assets/images/products/mug.svg'] as $asset) check(request($asset,null,null,false)['status']===200,'Asset not found: '.$asset);
+    foreach(['assets/css/base.css','assets/css/app.css','assets/css/readability.css','assets/css/receipt-success.css','assets/js/receipt-print.js','assets/js/checkout-scanner.js','assets/images/favicon.svg','assets/images/pos-terminal.svg','assets/images/products/mug.svg'] as $asset) check(request($asset,null,null,false)['status']===200,'Asset not found: '.$asset);
     echo "PASS: CSRF protection and private file access\n";
 
     $scannerPage=request('index.php?page=pos');

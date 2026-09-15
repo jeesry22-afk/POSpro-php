@@ -49,4 +49,6 @@ header('Content-Type: text/html; charset=utf-8');
 header('Cache-Control: no-store');
 header('X-Content-Type-Options: nosniff');
 header('Referrer-Policy: same-origin');
-header("Content-Security-Policy: default-src 'self'; script-src 'none'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'");
+$checkoutScriptNonce = query_text('page') === 'pos' && can_sell() ? base64_encode(random_bytes(24)) : '';
+$scriptSource = $checkoutScriptNonce ? "'nonce-" . $checkoutScriptNonce . "'" : "'none'";
+header("Content-Security-Policy: default-src 'self'; script-src $scriptSource; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'");
