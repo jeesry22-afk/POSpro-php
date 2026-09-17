@@ -84,7 +84,7 @@ try {
     check(!str_contains($mismatch['body'],'value="PosPro2026!"'),'Setup reflected a password');
     $setup['password_confirmation']=$setup['password'];
     $dashboard=post_action('setup','setup',$setup);
-    check(str_contains($dashboard['body'],'<h1>Dashboard</h1>'),'Owner setup failed');
+    check(str_contains($dashboard['body'],'<h1>Good morning, Alex!</h1>'),'Owner setup failed');
     check(str_contains($dashboard['body'],'₱0.00') && str_contains($dashboard['body'],'PHT'),'Dashboard does not show pesos and Philippine time');
     check((int)scalar($db,'SELECT COUNT(*) FROM users')===1,'Setup created sample staff');
     post_action('setup','setup',array_merge($setup,['email'=>'intruder@example.com']));
@@ -94,7 +94,7 @@ try {
     $invalid=post_action('login','login',['email'=>'alex@pospro.com','password'=>'wrong']);
     check(str_contains($invalid['body'],'email or password is incorrect'),'Invalid login was not rejected');
     $dashboard=post_action('login','login',['email'=>'alex@pospro.com','password'=>'PosPro2026!','remember'=>1]);
-    check(str_contains($dashboard['body'],'<h1>Dashboard</h1>'),'Sign-in failed');
+    check(str_contains($dashboard['body'],'<h1>Good morning, Alex!</h1>'),'Sign-in failed');
     $csrf=value($dashboard['body'],'csrf');
     $initialOrders=(int)scalar($db,'SELECT COUNT(*) FROM orders');
     echo "PASS: PHP sign-in, validation and sessions\n";
@@ -269,18 +269,26 @@ try {
     echo "PASS: Confirmed refunds restore stock exactly once\n";
 
     post_action('staff&edit=0','staff_save',['id'=>0,'name'=>'PHP Cashier','email'=>'phpcashier@example.com','role'=>'Cashier','active'=>1,'password'=>'PHPTestPassword123!']);
+    post_action('staff&edit=0','staff_save',['id'=>0,'name'=>'PHP Stock','email'=>'phpstock@example.com','role'=>'Stock Associate','active'=>1,'password'=>'PHPTestPassword123!']);
     $cashierId=(int)scalar($db,"SELECT id FROM users WHERE email='phpcashier@example.com'");
     check($cashierId>0,'Staff creation failed');
     $cashierCookies=$runtime.'/cashier.cookies'; $cashierLogin=request('index.php?page=login',null,$cashierCookies);
     $cashierCsrf=value($cashierLogin['body'],'csrf');
     $cashierDashboard=request('index.php?page=login',['csrf'=>$cashierCsrf,'action'=>'login','email'=>'phpcashier@example.com','password'=>'PHPTestPassword123!'],$cashierCookies);
-    check(str_contains($cashierDashboard['body'],'<h1>Dashboard</h1>'),'Staff sign-in failed');
+    check(str_contains($cashierDashboard['body'],'<h1>POS / Checkout</h1>'),'Cashier did not land on checkout');
+    foreach(['dashboard','products','orders','inventory','reports','staff','settings'] as $restrictedPage) check(request('index.php?page='.$restrictedPage,null,$cashierCookies)['status']===403,'Cashier can access '.$restrictedPage);
     check(request('index.php?page=staff',null,$cashierCookies)['status']===403,'Cashier can access staff screen');
     $stock=(int)scalar($db,'SELECT stock FROM products WHERE id=1');
     request('index.php?page=inventory',['csrf'=>$cashierCsrf,'action'=>'stock_adjust','id'=>1,'quantity'=>20,'reason'=>'Unauthorized'],$cashierCookies);
     check((int)scalar($db,'SELECT stock FROM products WHERE id=1')===$stock,'Cashier changed inventory');
     post_action('staff&edit=1','staff_save',['id'=>1,'name'=>'Alex Carter','email'=>'alex@pospro.com','role'=>'Cashier','active'=>0]);
-    check(scalar($db,'SELECT role FROM users WHERE id=1')==='Store Manager','Manager removed own access');
+    check(scalar($db,'SELECT role FROM users WHERE id=1')==='Admin','Admin removed own access');
+    $stockCookies=$runtime.'/stock.cookies'; $stockLogin=request('index.php?page=login',null,$stockCookies);
+    $stockCsrf=value($stockLogin['body'],'csrf');
+    $stockHome=request('index.php?page=login',['csrf'=>$stockCsrf,'action'=>'login','email'=>'phpstock@example.com','password'=>'PHPTestPassword123!'],$stockCookies);
+    check(str_contains($stockHome['body'],'<h1>Products</h1>'),'Stock associate did not land on products');
+    foreach(['dashboard','pos','orders','reports','staff','settings'] as $restrictedPage) check(request('index.php?page='.$restrictedPage,null,$stockCookies)['status']===403,'Stock associate can access '.$restrictedPage);
+    check(request('index.php?page=products',null,$stockCookies)['status']===200 && request('index.php?page=inventory',null,$stockCookies)['status']===200,'Stock associate cannot access stock screens');
     echo "PASS: Staff sign-in and server-side permissions\n";
 
     // Existing UTC timestamps must export in local time without changing the instant.
@@ -326,7 +334,7 @@ try {
     check((int)scalar($backupDb,'SELECT COUNT(*) FROM products')===14,'Backup lost product records');
     check(scalar($backupDb,'PRAGMA integrity_check')==='ok','Backup is not a valid database');
     foreach(['products','orders','order_items','movements'] as $table) check((int)scalar($db,'SELECT COUNT(*) FROM '.$table)===0,'Reset left '.$table.' records');
-    check((int)scalar($db,'SELECT COUNT(*) FROM users')===2,'Reset removed real accounts or kept sample staff');
+    check((int)scalar($db,'SELECT COUNT(*) FROM users')===3,'Reset removed real accounts or kept sample staff');
     check(scalar($db,'SELECT password FROM users WHERE id=1')===$managerHash,'Reset changed the owner password');
     $resetPos=request('index.php?page=pos');
     check(str_contains($resetPos['body'],'Your order is empty') && !str_contains($resetPos['body'],'name="quantities['),'Reset left a saved owner cart');

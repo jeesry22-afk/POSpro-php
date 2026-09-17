@@ -6,10 +6,10 @@ $titles = array_column($routes, 'title');
 $titles = array_combine(array_keys($routes), $titles);
 $titles['not-found'] = 'Page Not Found';
 $titles['forbidden'] = 'Access Restricted';
-$page = query_text('page', $user ? 'dashboard' : 'login');
+$page = query_text('page', $user ? role_home($user['role']) : 'login');
 $needsSetup = !(int)$db->query('SELECT COUNT(*) FROM users')->fetchColumn();
 if ($needsSetup && $page !== 'setup') redirect_to(url('setup'));
-if (!$needsSetup && $page === 'setup' && $_SERVER['REQUEST_METHOD'] !== 'POST') redirect_to(url($user ? 'dashboard' : 'login'));
+if (!$needsSetup && $page === 'setup' && $_SERVER['REQUEST_METHOD'] !== 'POST') redirect_to(url($user ? role_home($user['role']) : 'login'));
 
 if (!isset($routes[$page])) {
     http_response_code(404);
@@ -40,8 +40,8 @@ if (!in_array($_SERVER['REQUEST_METHOD'], ['GET', 'HEAD'], true)) {
     exit('Method not allowed.');
 }
 if (!$user && !in_array($page, ['login', 'forgot', 'setup'], true)) redirect_to(url('login'));
-if ($user && in_array($page, ['login', 'forgot', 'setup'], true)) redirect_to(url('dashboard'));
-if (in_array($page, ['staff', 'settings'], true) && !is_manager()) {
+if ($user && in_array($page, ['login', 'forgot', 'setup'], true)) redirect_to(url(role_home($user['role'])));
+if ($user && isset($routes[$page]) && !can_access_page($user,$page)) {
     http_response_code(403);
     $page = 'forbidden';
 }

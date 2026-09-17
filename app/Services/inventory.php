@@ -3,7 +3,7 @@ declare(strict_types=1);
 
 
 function adjust_stock(PDO $db, array $user, array $data): void {
-    require_role($user, ['Store Manager','Stock Associate']);
+    require_role($user, ['Admin','Stock Associate']);
     $id = input_int($data['id'] ?? '', 1);
     $delta = input_int($data['quantity'] ?? '', -1000000);
     $reason = input_text($data, 'reason');

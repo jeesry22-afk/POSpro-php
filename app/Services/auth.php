@@ -14,7 +14,7 @@ function set_up_store(PDO $db, array $data): void {
     transaction($db, function() use ($db, $name, $storeName, $email, $password): void {
         if ((int)$db->query('SELECT COUNT(*) FROM users')->fetchColumn()) throw new ValidationError('This store is already set up. Please sign in.');
         $db->prepare('INSERT INTO users(name,email,password,role,active) VALUES(?,?,?,?,1)')->execute([
-            $name, $email, password_hash($password, PASSWORD_DEFAULT), 'Store Manager',
+            $name, $email, password_hash($password, PASSWORD_DEFAULT), 'Admin',
         ]);
         $settings = json_decode($db->query('SELECT value FROM settings WHERE id=1')->fetchColumn(), true, 512, JSON_THROW_ON_ERROR);
         $settings['store_name'] = $storeName;
@@ -23,7 +23,7 @@ function set_up_store(PDO $db, array $data): void {
     });
 }
 
-function sign_in(PDO $db, array $data): void {
+function sign_in(PDO $db, array $data): array {
     $email = strtolower(input_text($data, 'email'));
     $identity = hash('sha256', ($_SERVER['REMOTE_ADDR'] ?? '') . $email);
     $attempt = fetch_one($db, 'SELECT * FROM login_attempts WHERE identity=?', [$identity]);
@@ -45,4 +45,5 @@ function sign_in(PDO $db, array $data): void {
         'secure' => !empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off',
     ]);
     $db->prepare('UPDATE users SET last_login=? WHERE id=?')->execute([date('c'), $account['id']]);
+    return $account;
 }

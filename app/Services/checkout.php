@@ -20,7 +20,7 @@ function cart_details(PDO $db, array $cart, array $settings, bool $validate = fa
 }
 
 function complete_sale(PDO $db, array $user, array $cart, array $data): int {
-    require_role($user, ['Store Manager','Cashier']);
+    require_role($user, ['Admin','Cashier']);
     $token = input_text($data, 'token', 100);
     return transaction($db, function () use ($db,$user,$cart,$data,$token) {
         $existing = fetch_one($db, 'SELECT id,cashier FROM orders WHERE token=?', [$token]);
@@ -52,7 +52,7 @@ function complete_sale(PDO $db, array $user, array $cart, array $data): int {
 }
 
 function refund_order(PDO $db, array $user, array $data): void {
-    require_role($user, ['Store Manager']);
+    require_role($user, ['Admin']);
     $id = input_int($data['id'] ?? '', 1);
     if (empty($data['confirmed'])) throw new ValidationError('Confirm that you returned the money and received the items.');
     transaction($db, function () use ($db,$id) {

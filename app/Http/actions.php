@@ -7,8 +7,8 @@ function handle_post(PDO $db, ?array $user, array $settings): void {
         exit('Your session has expired. Go back, refresh the page, and try again.');
     }
     $action = input_text($_POST, 'action', 40);
-    if ($action === 'setup') { set_up_store($db, $_POST); sign_in($db, $_POST); redirect_to(url('dashboard')); }
-    if ($action === 'login') { sign_in($db, $_POST); redirect_to(url('dashboard')); }
+    if ($action === 'setup') { set_up_store($db, $_POST); $account=sign_in($db, $_POST); redirect_to(url(role_home($account['role']))); }
+    if ($action === 'login') { $account=sign_in($db, $_POST); redirect_to(url(role_home($account['role']))); }
     if (!$user) redirect_to(url('login'));
     if ($action === 'logout') {
         $_SESSION = [];
@@ -22,7 +22,7 @@ function handle_post(PDO $db, ?array $user, array $settings): void {
     if ($action === 'settings_save') { save_settings($db,$user,$_POST); flash('Your changes have been saved.'); redirect_to(url('settings')); }
     if ($action === 'refund') { refund_order($db,$user,$_POST); flash('Refund recorded and stock restored.'); redirect_to(url('receipt',['id'=>input_int($_POST['id'],1)])); }
     if (in_array($action, ['cart_add','cart_scan','cart_update','cart_clear','prepare_payment','calculate_payment','complete_payment'], true)) {
-        require_role($user, ['Store Manager','Cashier']);
+        require_role($user, ['Admin','Cashier']);
         $cart = $_SESSION['cart'] ?? [];
         if ($action === 'cart_scan') {
             $code = input_text($_POST, 'product_code', 50);

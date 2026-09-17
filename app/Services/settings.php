@@ -3,7 +3,7 @@ declare(strict_types=1);
 
 
 function save_settings(PDO $db, array $user, array $data): void {
-    require_role($user, ['Store Manager']);
+    require_role($user, ['Admin']);
     $settings = [];
     foreach (['store_name','email','address','phone','receipt_message','printer','paper'] as $key) $settings[$key] = input_text($data, $key, 500, !in_array($key, ['email','address','phone'], true));
     if ($settings['email'] !== '' && !filter_var($settings['email'], FILTER_VALIDATE_EMAIL)) throw new ValidationError('Enter a valid store email address.');

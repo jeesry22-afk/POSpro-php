@@ -1,15 +1,13 @@
 <main class="login-page">
     <section class="login-hero">
-        <div class="login-brand"><span>POS</span>Pro</div>
-        <div class="login-tagline">Simple Business. Stronger Tomorrow.</div>
+        <img class="login-logo login-logo-hero" src="assets/images/branding/pospro-logo.png" alt="POSPro — Sell Smarter" width="360" height="144">
         <h1>Everything you need<br>to run your store.</h1>
         <p>Fast. Reliable. Easy to use.<br>Built for businesses that move forward.</p>
         <img class="pos-illustration" src="assets/images/pos-terminal.svg" alt="Point of sale terminal and receipt printer" width="530" height="330">
     </section>
     <section>
         <div class="login-card">
-            <div class="login-brand"><span>POS</span>Pro</div>
-            <div class="login-tagline">Simple Business. Stronger Tomorrow.</div>
+            <img class="login-logo login-logo-card" src="assets/images/branding/pospro-logo.png" alt="POSPro — Sell Smarter" width="250" height="100">
             <?php if($page==='setup'): ?>
                 <h2>Set up your store</h2>
                 <p class="login-intro">Create your owner account to get started.</p>
@@ -42,4 +40,5 @@
             <?php endif ?>
         </div>
     </section>
+    <footer class="site-footer login-footer"><img src="assets/images/branding/jstack-solutions.png" alt="JStack Solutions" width="104" height="61"><span>&copy; 2026 JStack Solutions. All rights reserved.</span></footer>
 </main>
