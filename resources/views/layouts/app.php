@@ -7,10 +7,10 @@ $lowStock=array_filter($snapshot['products'],fn($p)=>(int)$p['active'] && (int)$
 <input type="checkbox" class="nav-checkbox" id="nav-toggle" aria-label="Toggle navigation">
 <label class="mobile-scrim" for="nav-toggle" aria-hidden="true"></label>
 <aside class="sidebar">
-    <a href="<?= e(url()) ?>" class="brand"><?= icon('bag') ?><div><div class="brand-name">POSPro</div><div class="brand-tagline">Simple Business. Stronger Tomorrow.</div></div></a>
+    <a href="<?= e(url()) ?>" class="brand"><img class="brand-mark" src="assets/images/branding/pospro-mark.png" alt="" width="46" height="46"><div><div class="brand-name">POSPro</div><div class="brand-tagline">Sell Smarter</div></div></a>
     <label for="nav-toggle" class="icon-button sidebar-close" aria-label="Close navigation"><?= icon('close') ?></label>
     <nav class="nav-list" aria-label="Main navigation">
-        <?php foreach($navigation as [$id,$label,$symbol]): if(!is_manager() && in_array($id,['staff','settings'],true)) continue; ?>
+        <?php foreach($navigation as [$id,$label,$symbol]): if(!can_access_page($user,$id)) continue; ?>
         <a href="<?= e(url($id)) ?>" class="nav-link <?= $activePage===$id?'active':'' ?>" <?= $activePage===$id?'aria-current="page"':'' ?>><?= icon($symbol) ?><?= e($label) ?></a>
         <?php endforeach ?>
     </nav>
@@ -51,4 +51,5 @@ $lowStock=array_filter($snapshot['products'],fn($p)=>(int)$p['active'] && (int)$
             <a class="button primary" href="<?= e(url()) ?>">Back to Dashboard</a>
         <?php else: require $config['views'].'/'.$routes[$page]['view']; endif ?>
     </main>
+    <footer class="site-footer"><img src="assets/images/branding/jstack-solutions.png" alt="JStack Solutions" width="104" height="61"><span>&copy; 2026 JStack Solutions. All rights reserved.</span></footer>
 </div>

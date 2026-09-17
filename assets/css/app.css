@@ -34,7 +34,9 @@
     .export-row{flex-wrap:wrap}.export-row .button{font-size:10px}.editor-panel{padding:19px}.receipt-panel{padding:17px}.flash{font-size:12px;padding:11px 13px}.receipt-actions .button{font-size:11px}
     .print-page{padding:15px}.print-sheet{max-width:100%}.login-options a{font-size:12px}
 }
+.receipt-brand-logo{display:block;width:190px;max-width:78%;height:auto;margin:0 auto 16px;object-fit:contain}
 @media print{
+    .print-sheet .receipt-brand-logo{max-width:52mm}
     .print-page{padding:0;background:white}.print-instructions{display:none}.print-sheet{box-shadow:none;padding:0;margin:0 auto;color:black}.print-sheet.paper-80mm{width:76mm}.print-sheet.paper-58mm{width:54mm}.print-sheet.paper-a4{width:180mm}.print-sheet .receipt *{color:black!important}.print-sheet .grand-total{background:none;border-top:1px solid black}.print-sheet table{white-space:normal}.print-sheet .receipt-barcode{break-inside:avoid}@page{margin:8mm}
 }
 

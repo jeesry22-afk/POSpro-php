@@ -1,6 +1,8 @@
 <?php
 declare(strict_types=1);
 $type=query_text('type'); $rows=[];
+if($type==='sales' && ($user['role']??'')!=='Admin') { http_response_code(403); exit('Export access restricted.'); }
+if(in_array($type,['products','inventory'],true) && !in_array($user['role']??'',['Admin','Stock Associate'],true)) { http_response_code(403); exit('Export access restricted.'); }
 if($type==='products') {
     $products=$snapshot['products'];
     if(query_text('scope')==='selected') {

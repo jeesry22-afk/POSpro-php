@@ -27,11 +27,26 @@ function csrf_field(): string { return '<input type="hidden" name="csrf" value="
 
 function action_field(string $action): string { return csrf_field() . '<input type="hidden" name="action" value="'.e($action).'">'; }
 
-function is_manager(): bool { global $user; return ($user['role'] ?? '') === 'Store Manager'; }
+function is_manager(): bool { global $user; return ($user['role'] ?? '') === 'Admin'; }
 
-function can_sell(): bool { global $user; return in_array($user['role'] ?? '', ['Store Manager','Cashier'], true); }
+function can_sell(): bool { global $user; return in_array($user['role'] ?? '', ['Admin','Cashier'], true); }
 
-function can_stock(): bool { global $user; return in_array($user['role'] ?? '', ['Store Manager','Stock Associate'], true); }
+function can_stock(): bool { global $user; return in_array($user['role'] ?? '', ['Admin','Stock Associate'], true); }
+
+function role_home(string $role): string {
+    return match($role) { 'Cashier'=>'pos', 'Stock Associate'=>'products', default=>'dashboard' };
+}
+
+function can_access_page(?array $account, string $page): bool {
+    if(!$account) return in_array($page,['login','forgot','setup'],true);
+    $pages = match($account['role'] ?? '') {
+        'Admin'=>['dashboard','pos','payment','products','orders','inventory','reports','staff','settings','receipt','export'],
+        'Cashier'=>['pos','payment','receipt'],
+        'Stock Associate'=>['products','inventory','export'],
+        default=>[],
+    };
+    return in_array($page,$pages,true);
+}
 
 function total(array $items, $key): int { $n=0; foreach($items as $i) $n+=(int)(is_string($key)?($i[$key]??0):$key($i)); return $n; }
 

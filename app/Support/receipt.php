@@ -3,7 +3,7 @@ declare(strict_types=1);
 
 function load_receipt(PDO $db, array $user, array $settings): ?array {
     if(query_text('test')==='1') {
-        if($user['role']!=='Store Manager') return null;
+        if($user['role']!=='Admin') return null;
         return ['id'=>12345,'created_at'=>date('c'),'customer'=>'Test print','cashier_name'=>$user['name'],'status'=>'TEST - NOT A SALE','payment'=>'Cash','subtotal'=>100,'tax'=>8,'total'=>108,'received'=>200,'items'=>[['name'=>'Sample Item','quantity'=>1,'price'=>100]],'test'=>true];
     }
     if(query_text('preview')==='1') {
@@ -11,6 +11,7 @@ function load_receipt(PDO $db, array $user, array $settings): ?array {
         return array_merge(cart_details($db,$_SESSION['cart'],$settings),['id'=>0,'created_at'=>date('c'),'customer'=>$_SESSION['customer']??'Walk-in customer','cashier_name'=>$user['name'],'status'=>'Unpaid','preview'=>true]);
     }
     $order=fetch_one($db,'SELECT o.*,u.name AS cashier_name FROM orders o LEFT JOIN users u ON u.id=o.cashier WHERE o.id=?',[(int)query_text('id')]);
+    if($order && $user['role']==='Cashier' && (int)$order['cashier']!==(int)$user['id']) return null;
     if($order) $order['items']=fetch_all($db,'SELECT * FROM order_items WHERE order_id=?',[$order['id']]);
     return $order;
 }
@@ -29,7 +30,7 @@ function barcode(string $value): string {
 }
 function render_receipt(array $order, array $settings): void { ?>
     <div class="receipt">
-        <?php if($settings['show_logo']): ?><div class="login-brand receipt-logo"><span>POS</span>Pro</div><?php endif ?>
+        <?php if($settings['show_logo']): ?><img class="receipt-brand-logo" src="assets/images/branding/pospro-logo.png" alt="POSPro — Sell Smarter" width="190" height="76"><?php endif ?>
         <h2><?= e($settings['store_name']) ?></h2><p class="muted"><?= e($settings['address']) ?><br><?= e($settings['phone']) ?></p>
         <div class="receipt-meta"><span><?= !empty($order['preview'])?'ORDER PREVIEW':'Order #'.(int)$order['id'] ?></span><span><?= date_label($order['created_at']) ?></span><span><?= e($order['customer']?:'Walk-in customer') ?></span><span><?= e(date('g:i A',strtotime($order['created_at'])).' '.timezone_label()) ?></span><span>Cashier: <?= e($order['cashier_name']) ?></span><span><?= e($order['status']) ?></span></div>
         <?php if($settings['show_items']): ?><table><thead><tr><th>Item</th><th class="align-center">Qty</th><th class="align-right">Total</th></tr></thead><tbody>

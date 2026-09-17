@@ -3,7 +3,7 @@ declare(strict_types=1);
 
 
 function save_product(PDO $db, array $user, array $data): int {
-    require_role($user, ['Store Manager']);
+    require_role($user, ['Admin']);
     $id = input_int($data['id'] ?? 0);
     $name = input_text($data, 'name');
     $sku = input_text($data, 'sku', 50, false);

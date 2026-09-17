@@ -9,6 +9,8 @@ function initialize_database(PDO $db): void {
       CREATE TABLE IF NOT EXISTS settings (id INTEGER PRIMARY KEY CHECK(id=1), value TEXT NOT NULL);
       CREATE TABLE IF NOT EXISTS login_attempts (identity TEXT PRIMARY KEY, attempts INTEGER NOT NULL, started INTEGER NOT NULL);');
     $db->exec('CREATE TABLE IF NOT EXISTS app_meta (key TEXT PRIMARY KEY, value TEXT NOT NULL)');
+    // Role migration for installations created before the Admin role was introduced.
+    $db->exec("UPDATE users SET role='Admin' WHERE role='Store Manager'");
     $db->prepare('INSERT OR IGNORE INTO app_meta(key,value) VALUES(?,?)')->execute(['data_revision', '1']);
     $db->prepare('INSERT OR IGNORE INTO settings(id,value) VALUES(1,?)')->execute([
         json_encode(default_store_settings(), JSON_THROW_ON_ERROR),
