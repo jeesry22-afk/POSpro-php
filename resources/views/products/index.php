@@ -12,13 +12,13 @@ page_heading('Products','Manage your product catalog, prices, and inventory.',is
 <div class="stats">
     <?php stat_card('Total Products',count($products),'box','','Products in your catalog'); ?>
     <?php stat_card('Active Products',count(array_filter($products,fn($p)=>(int)$p['active'])),'tag','green-card','Available in your store'); ?>
-    <?php stat_card('Low Stock',count($lowStock),'box','purple-card','At or below reorder level'); ?>
+    <?php stat_card('Out of Stock',count(array_filter($products,fn($p)=>(int)$p['stock']===0)),'box','purple-card','Products that need restocking'); ?>
     <?php stat_card('Inactive Products',count(array_filter($products,fn($p)=>!(int)$p['active'])),'ban','red-card','Hidden from checkout'); ?>
 </div>
 <form method="get" class="panel filters"><input type="hidden" name="page" value="products">
     <div class="search-wrap"><?= icon('search') ?><input name="q" value="<?= e($q) ?>" placeholder="Search products by name, product code, or category…" aria-label="Search products"></div>
     <select name="category" aria-label="Filter by category"><option value="">All Categories</option><?php select_options($categories,$category); ?></select>
-    <select name="status" aria-label="Filter by status"><option value="">All Statuses</option><?php select_options(['Active','Low Stock','Inactive'],$status); ?></select>
+    <select name="status" aria-label="Filter by status"><option value="">All Statuses</option><?php select_options(['Active','Out of Stock','Inactive'],$status); ?></select>
     <select name="sort" aria-label="Sort products"><?php select_options(['Catalog Order','Newest First','Name A–Z','Price: Low to High'],$sort); ?></select>
     <button class="button" type="submit">Apply</button>
 </form>

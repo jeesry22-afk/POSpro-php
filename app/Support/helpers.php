@@ -50,9 +50,9 @@ function can_access_page(?array $account, string $page): bool {
 
 function total(array $items, $key): int { $n=0; foreach($items as $i) $n+=(int)(is_string($key)?($i[$key]??0):$key($i)); return $n; }
 
-function stock_status(array $p): string { return (int)$p['stock']===0?'Out of Stock':((int)$p['stock']<=(int)$p['reorder_level']?'Low Stock':'In Stock'); }
+function stock_status(array $p): string { return (int)$p['stock']===0?'Out of Stock':'In Stock'; }
 
-function product_status(array $p): string { return !(int)$p['active']?'Inactive':((int)$p['stock']<=(int)$p['reorder_level']?'Low Stock':'Active'); }
+function product_status(array $p): string { return !(int)$p['active']?'Inactive':((int)$p['stock']===0?'Out of Stock':'Active'); }
 
 function matches(string $value, string $query): bool { return $query==='' || mb_stripos($value,$query)!==false; }
 

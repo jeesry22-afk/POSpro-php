@@ -22,6 +22,6 @@ page_heading('Settings','Manage your store settings and preferences.');
         <div class="field"><label for="field-printer">Printer</label><select name="printer" id="field-printer"><option>Browser / System Printer</option></select></div>
         <div class="field"><label for="field-paper">Paper Size</label><select name="paper" id="field-paper"><?php select_options(['80mm','58mm','A4'],old('paper',$s['paper'])); ?></select></div>
         <a class="button outline-blue" href="<?= e(url('receipt',['test'=>1,'print'=>1])) ?>" target="_blank" rel="noopener"><?= icon('printer') ?> Test Print</a>
-    </div><p class="payment-note">Save changes before testing the layout. On the print page, press Ctrl+P or use your browser’s Print command to choose a printer.</p></section>
+    </div><p class="payment-note">For automatic printing, set the 80 mm thermal printer as the Windows default and open POSPro with the kiosk-printing launcher. Save changes before testing the layout.</p></section>
     <div class="form-actions"><button class="button primary" type="submit">Save Changes</button></div>
 </form>

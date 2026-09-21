@@ -29,21 +29,36 @@ function barcode(string $value): string {
     return '<svg width="'.($x+10).'" height="35" viewBox="0 0 '.($x+10).' 35" aria-label="Order barcode '.e($value).'">'.$bars.'</svg>';
 }
 function render_receipt(array $order, array $settings): void { ?>
-    <div class="receipt">
-        <?php if($settings['show_logo']): ?><img class="receipt-brand-logo" src="assets/images/branding/pospro-logo.png" alt="POSPro — Sell Smarter" width="190" height="76"><?php endif ?>
-        <h2><?= e($settings['store_name']) ?></h2><p class="muted"><?= e($settings['address']) ?><br><?= e($settings['phone']) ?></p>
-        <div class="receipt-meta"><span><?= !empty($order['preview'])?'ORDER PREVIEW':'Order #'.(int)$order['id'] ?></span><span><?= date_label($order['created_at']) ?></span><span><?= e($order['customer']?:'Walk-in customer') ?></span><span><?= e(date('g:i A',strtotime($order['created_at'])).' '.timezone_label()) ?></span><span>Cashier: <?= e($order['cashier_name']) ?></span><span><?= e($order['status']) ?></span></div>
-        <?php if($settings['show_items']): ?><table><thead><tr><th>Item</th><th class="align-center">Qty</th><th class="align-right">Total</th></tr></thead><tbody>
-        <?php foreach($order['items'] as $item): ?><tr><td><?= e($item['name']) ?><br><small class="muted"><?= money($item['price']) ?> each</small></td><td class="align-center"><?= (int)$item['quantity'] ?></td><td class="align-right"><?= money($item['price']*$item['quantity']) ?></td></tr><?php endforeach ?>
+    <div class="receipt receipt-modern">
+        <header class="receipt-header">
+            <?php if($settings['show_logo']): ?><img class="receipt-brand-logo" src="assets/images/branding/pospro-logo.png" alt="POSPro — Sell Smarter" width="190" height="76"><?php endif ?>
+            <h2><?= e($settings['store_name']) ?></h2>
+            <p><?= e(date('d F Y',strtotime($order['created_at']))) ?><br><?= e(date('g:i A',strtotime($order['created_at'])).' '.timezone_label()) ?></p>
+        </header>
+        <?php if($settings['address'] || $settings['phone'] || $settings['email']): ?><section class="receipt-store" aria-label="Store information">
+            <?php if($settings['address']): ?><p><?= nl2br(e($settings['address'])) ?></p><?php endif ?>
+            <?php if($settings['phone']): ?><p>Tel. <?= e($settings['phone']) ?></p><?php endif ?>
+            <?php if($settings['email']): ?><p><?= e($settings['email']) ?></p><?php endif ?>
+        </section><?php endif ?>
+        <section class="receipt-cashier" aria-label="Order information">
+            <p>Your cashier was <?= e($order['cashier_name']?:'Staff') ?></p>
+            <p><?= !empty($order['preview'])?'ORDER PREVIEW':'Order #'.(int)$order['id'] ?> · <?= e($order['customer']?:'Walk-in customer') ?></p>
+        </section>
+        <?php if($settings['show_items']): ?><table class="receipt-items"><thead><tr><th><span class="sr-only">Quantity and item</span></th><th class="align-right"><span class="sr-only">Amount</span></th></tr></thead><tbody>
+        <?php foreach($order['items'] as $item): ?><tr><td><span class="receipt-quantity"><?= (int)$item['quantity'] ?></span> <?= e($item['name']) ?><small><?= money($item['price']) ?> each</small></td><td class="align-right"><?= money($item['price']*$item['quantity']) ?></td></tr><?php endforeach ?>
         </tbody></table><?php endif ?>
-        <?php totals_table($order); ?>
+        <?php totals_table($order,(float)$settings['tax_rate']); ?>
         <?php if(empty($order['preview'])): ?>
-            <div class="total-row"><span>Payment Method</span><strong><?= e($order['payment']) ?></strong></div>
-            <?php if($order['payment']==='Cash'): ?><div class="total-row"><span>Cash Received</span><strong><?= money($order['received']) ?></strong></div><div class="total-row"><span>Change</span><strong><?= money($order['received']-$order['total']) ?></strong></div>
-            <?php else: ?><div class="total-row"><span>Reference</span><strong><?= e($order['reference'])?:'—' ?></strong></div><?php endif ?>
+            <section class="receipt-payment" aria-label="Payment information">
+                <div class="total-row"><span>Payment method</span><strong><?= e($order['payment']) ?></strong></div>
+                <?php if($order['payment']==='Cash'): ?><div class="total-row"><span>Cash received</span><strong><?= money($order['received']) ?></strong></div><div class="total-row"><span>Change</span><strong><?= money(max(0,(int)$order['received']-(int)$order['total'])) ?></strong></div>
+                <?php else: ?><div class="total-row"><span>Reference #</span><strong><?= e($order['reference'])?:'—' ?></strong></div><?php endif ?>
+                <div class="total-row"><span>Date/time</span><strong><?= e(date('m/d/Y g:i A',strtotime($order['created_at']))) ?></strong></div>
+                <div class="total-row"><span>Status</span><strong><?= e(strtoupper($order['status'])) ?></strong></div>
+            </section>
         <?php endif ?>
+        <?php if($settings['print_barcode'] && empty($order['preview'])): ?><div class="receipt-barcode"><?= barcode((string)$order['id']) ?><span>#<?= (int)$order['id'] ?></span></div><?php endif ?>
         <?php if($settings['show_thanks']): ?><p class="receipt-thanks"><?= e($settings['receipt_message']) ?></p><?php endif ?>
-        <?php if($settings['print_barcode'] && empty($order['preview'])): ?><div class="receipt-barcode"><?= barcode((string)$order['id']) ?>#<?= (int)$order['id'] ?></div><?php endif ?>
-        <?php if(!empty($order['preview'])): ?><p class="receipt-thanks">PREVIEW · NOT A PAYMENT RECEIPT</p><?php endif ?>
+        <?php if(!empty($order['preview'])): ?><p class="receipt-thanks receipt-preview-warning">PREVIEW · NOT A PAYMENT RECEIPT</p><?php endif ?>
     </div>
 <?php }

@@ -80,5 +80,7 @@ $paymentSuccess = $page === 'receipt'
     && empty($receipt['preview'])
     && empty($receipt['test'])
     && ($receipt['status'] ?? '') === 'Completed';
+$autoPrintReceipt = $paymentSuccess && (int)($_SESSION['auto_print_order'] ?? 0) === (int)$receipt['id'];
+if($autoPrintReceipt) unset($_SESSION['auto_print_order']);
 
 require $config['views'] . '/layouts/document.php';

@@ -13,8 +13,8 @@ if($type==='products') {
     $rows[]=['SKU','Product','Category','Price ('.currency_code().')','Stock','Status'];
     foreach($products as $p) $rows[]=[$p['sku'],$p['name'],$p['category'],number_format($p['price']/100,2,'.',''),$p['stock'],product_status($p)];
 } elseif($type==='inventory') {
-    $rows[]=['SKU','Product','Stock','Reorder Level','Supplier','Status'];
-    foreach($snapshot['products'] as $p) $rows[]=[$p['sku'],$p['name'],$p['stock'],$p['reorder_level'],$p['supplier'],stock_status($p)];
+    $rows[]=['SKU','Product','Stock','Status'];
+    foreach($snapshot['products'] as $p) $rows[]=[$p['sku'],$p['name'],$p['stock'],stock_status($p)];
 } elseif($type==='sales') {
     $rows[]=['Order','Date ('.timezone_label().')','Customer','Payment','Subtotal ('.currency_code().')','Tax ('.currency_code().')','Total ('.currency_code().')'];
     foreach(completed($snapshot['orders'],$period) as $o) $rows[]=[$o['id'],date('c',strtotime($o['created_at'])),$o['customer'],$o['payment'],number_format($o['subtotal']/100,2,'.',''),number_format($o['tax']/100,2,'.',''),number_format($o['total']/100,2,'.','')];

@@ -7,7 +7,8 @@ $method=query_text('method',(string)($paymentData['payment']??$default));
 if(!in_array($method,['Cash','GCash','Card'],true)) $method=$default;
 $received=(string)($paymentData['received']??'');
 if(query_text('exact')==='1') $received=number_format($cart['total']/100,2,'.','');
-$change=max(0,(int)round((float)$received*100)-$cart['total']);
+$balance=(int)round((float)$received*100)-$cart['total'];
+$change=max(0,$balance);
 ?>
 <div class="breadcrumb"><a href="<?= e(url('pos')) ?>">POS / Checkout</a><?= icon('right') ?><span>Payment</span></div>
 <?php page_heading('Payment','Review the order details and complete the payment.','<a href="'.e(url('pos')).'" class="button outline-blue">'.icon('back').' Back to POS</a>'); ?>
@@ -26,16 +27,16 @@ $change=max(0,(int)round((float)$received*100)-$cart['total']);
             <?= csrf_field() ?><input type="hidden" name="payment" value="<?= e($method) ?>"><input type="hidden" name="token" value="<?= e($_SESSION['cart_token']) ?>"><input type="hidden" name="quote" value="<?= e($cart['quote']) ?>">
             <?php if($method==='Cash'): ?>
                 <label for="amount-received" class="payment-label">Amount Received</label><div class="money-input"><span><?= e(currency_symbol()) ?></span><input id="amount-received" name="received" type="number" min="0" max="1000000" step="0.01" value="<?= e($received) ?>" placeholder="0.00" required></div>
-                <div class="payment-tools"><button class="button small" type="submit" name="action" value="calculate_payment">Calculate Change</button><a class="button small" href="<?= e(url('payment',['method'=>'Cash','exact'=>1])) ?>">Use Exact Amount</a></div>
+                <div class="payment-tools"><button class="button small" type="button" id="use-exact-amount">Use Exact Amount</button></div>
             <?php else: ?>
                 <div class="notice">Complete the <?= $method==='Card'?'payment on your card terminal':'transfer in GCash' ?>, then enter the confirmation reference below.</div>
                 <?php field('Payment Reference','reference',$paymentData['reference']??'','text','required maxlength="200"'); ?>
                 <label class="remember payment-confirmation"><input type="checkbox" name="confirmed" value="1" required <?= !empty($paymentData['confirmed'])?'checked':'' ?>> I have verified the payment was received.</label>
             <?php endif ?>
-            <div class="payment-values"><div class="payment-value"><p>Total Amount</p><strong><?= money($cart['total']) ?></strong></div><div class="payment-value"><p><?= $method==='Cash'?'Change':'Payment' ?></p><strong id="change-value" class="green"><?= $method==='Cash'?money($change):e($method) ?></strong></div></div>
-            <?php if($method==='Cash'): ?><p class="payment-note">Use Calculate Change after changing the amount received. Complete Payment verifies the entered amount again.</p><?php endif ?>
+            <div class="payment-values"><div class="payment-value"><p>Total Amount</p><strong><?= money($cart['total']) ?></strong></div><div class="payment-value"><p id="balance-label"><?= $method==='Cash'&&$received!==''&&$balance<0?'Amount Due':($method==='Cash'?'Change':'Payment') ?></p><strong id="change-value" class="<?= $method==='Cash'&&$received!==''&&$balance<0?'red':'green' ?>"><?= $method==='Cash'?money($received!==''&&$balance<0?-$balance:$change):e($method) ?></strong></div></div>
+            <?php if($method==='Cash'): ?><p class="payment-note" id="change-help">Change updates automatically while you enter the amount received. Complete Payment verifies the amount again.</p><?php endif ?>
             <button class="button primary wide payment-complete" type="submit" name="action" value="complete_payment"><?= icon('checkCircle') ?> Complete Payment</button>
-            <a class="button outline-blue wide receipt-preview-link" href="<?= e(url('receipt',['preview'=>1])) ?>"><?= icon('printer') ?> Preview Receipt</a>
         </form>
     </section>
 </div>
+<?php if($method==='Cash'): ?><script src="assets/js/payment-change.js" nonce="<?= e($pageScriptNonce) ?>" data-total="<?= (int)$cart['total'] ?>" data-currency="<?= e(currency_symbol()) ?>" defer></script><?php endif ?>

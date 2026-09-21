@@ -87,6 +87,7 @@ function handle_post(PDO $db, ?array $user, array $settings): void {
             $id = complete_sale($db,$user,$cart,array_merge($_POST,['customer'=>$_SESSION['customer'] ?? '']));
             $_SESSION['cart'] = [];
             unset($_SESSION['cart_token'],$_SESSION['payment'],$_SESSION['customer']);
+            $_SESSION['auto_print_order'] = $id;
             flash('Payment complete. The order is saved and stock has been updated.');
             redirect_to(url('receipt',['id'=>$id,'completed'=>1]));
         }

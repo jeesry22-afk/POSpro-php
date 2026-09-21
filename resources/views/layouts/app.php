@@ -1,7 +1,7 @@
 <?php
 $navigation=[['dashboard','Dashboard','home'],['pos','POS / Checkout','cart'],['products','Products','box'],['orders','Orders','file'],['inventory','Inventory','warehouse'],['reports','Reports','chart'],['staff','Staff','users'],['settings','Settings','settings']];
 $activePage=$page==='payment'?'pos':($page==='receipt'?'orders':$page);
-$lowStock=array_filter($snapshot['products'],fn($p)=>(int)$p['active'] && (int)$p['stock']<=(int)$p['reorder_level']);
+$outOfStock=array_filter($snapshot['products'],fn($p)=>(int)$p['active'] && (int)$p['stock']===0);
 ?>
 <a class="skip-link" href="#content">Skip to main content</a>
 <input type="checkbox" class="nav-checkbox" id="nav-toggle" aria-label="Toggle navigation">
@@ -30,10 +30,10 @@ $lowStock=array_filter($snapshot['products'],fn($p)=>(int)$p['active'] && (int)$
             <?php else: ?>
                 <span class="store-context"><?= icon('store') ?><span><?= e($settings['store_name'] ?: 'Main Store') ?></span></span>
             <?php endif ?>
-            <details class="header-menu"><summary class="icon-button notification-button" aria-label="Stock notifications"><?= icon('bell') ?><?php if($lowStock): ?><span class="notification-dot"></span><?php endif ?></summary>
+            <details class="header-menu"><summary class="icon-button notification-button" aria-label="Stock notifications"><?= icon('bell') ?><?php if($outOfStock): ?><span class="notification-dot"></span><?php endif ?></summary>
                 <div class="dropdown"><h3>Stock Notifications</h3>
-                <?php foreach($lowStock as $p): ?><a href="<?= e(url('inventory',['q'=>$p['sku']])) ?>"><span class="red"><?= icon('alert') ?></span><div><?= e($p['name']) ?><p><?= (int)$p['stock'] ?> left · Reorder at <?= (int)$p['reorder_level'] ?></p></div></a><?php endforeach ?>
-                <?php if(!$lowStock): ?><p>No low-stock notifications.</p><?php endif ?>
+                <?php foreach($outOfStock as $p): ?><a href="<?= e(url('inventory',['q'=>$p['sku']])) ?>"><span class="red"><?= icon('alert') ?></span><div><?= e($p['name']) ?><p>Out of stock</p></div></a><?php endforeach ?>
+                <?php if(!$outOfStock): ?><p>All active products are in stock.</p><?php endif ?>
                 </div>
             </details>
             <details class="header-menu"><summary class="profile-button"><span class="avatar"><?= icon('user') ?></span><span class="profile-text"><strong><?= e($user['name']) ?></strong><small><?= e($user['role']) ?></small></span><?= icon('chevron') ?></summary>

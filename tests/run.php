@@ -159,7 +159,7 @@ try {
     $noCsrf=request('index.php?page=products',['action'=>'product_save'],null,false);
     check($noCsrf['status']===403,'CSRF validation failed');
     foreach(['storage/database/pospro.sqlite','storage/sessions/','app/Services/checkout.php','config/app.php','database/schema.php','resources/views/settings/index.php','tests/run.php','scripts/empty-store.php'] as $private) check(request($private,null,null,false)['status']===403,'Private path accessible: '.$private);
-    foreach(['assets/css/base.css','assets/css/app.css','assets/css/readability.css','assets/css/receipt-success.css','assets/js/receipt-print.js','assets/js/checkout-scanner.js','assets/images/favicon.svg','assets/images/pos-terminal.svg','assets/images/products/mug.svg'] as $asset) check(request($asset,null,null,false)['status']===200,'Asset not found: '.$asset);
+    foreach(['assets/css/base.css','assets/css/app.css','assets/css/readability.css','assets/css/receipt-success.css','assets/js/receipt-print.js','assets/js/checkout-scanner.js','assets/js/product-stock-scanner.js','assets/js/payment-change.js','assets/images/favicon.svg','assets/images/pos-terminal.svg','assets/images/products/mug.svg'] as $asset) check(request($asset,null,null,false)['status']===200,'Asset not found: '.$asset);
     echo "PASS: CSRF protection and private file access\n";
 
     $scannerPage=request('index.php?page=pos');
@@ -183,6 +183,10 @@ try {
     $payment=post_action('pos','prepare_payment',['customer'=>'PHP Test Customer']);
     check(str_contains($payment['body'],'<h1>Payment</h1>'),'Payment page failed');
     check(str_contains($payment['body'],'<span>₱</span>'),'Cash input still uses a dollar symbol');
+    $paymentXPath=dom($payment['body']);
+    check($paymentXPath->query('//script[@src="assets/js/payment-change.js" and @data-total]')->length===1,'Live change calculator was not loaded');
+    check($paymentXPath->query('//button[@id="use-exact-amount"]')->length===1,'Exact-amount control is missing');
+    check($paymentXPath->query('//*[@name="action" and @value="calculate_payment"] | //a[contains(.,"Preview Receipt")]')->length===0,'Removed payment controls are still visible');
     $token=value($payment['body'],'token'); $quote=value($payment['body'],'quote');
     $calculated=post_action('payment','calculate_payment',['payment'=>'Cash','received'=>'30.00']);
     check(str_contains($calculated['body'],'id="change-value" class="green">₱1.38'),'PHP change calculation is wrong');
@@ -199,28 +203,41 @@ try {
     check((int)scalar($db,'SELECT stock FROM products WHERE id=6')===62,'Stock was not reduced');
     $successXPath=dom($receipt['body']);
     check($successXPath->query('//section[@data-print-experience and @aria-labelledby="payment-success-title"]')->length===1,'Completed checkout did not render the payment-success experience');
+    check($successXPath->query('//section[@data-print-experience and @data-auto-print="1"]')->length===1,'Completed checkout did not request automatic receipt printing');
     check($successXPath->query('//a[@data-print-receipt and contains(@href,"print=1")]')->length===1,'Payment-success screen has no print-ready fallback');
-    check($successXPath->query('//button[@data-pause-receipt and @aria-pressed="false"]')->length===1,'Receipt animation has no accessible pause control');
+    check($successXPath->query('//*[@data-pause-receipt or @data-replay-receipt]')->length===0,'Receipt animation still exposes automatic replay controls');
     check($successXPath->query('//link[starts-with(@href,"assets/css/receipt-success.css?v=")]')->length===1,'Payment-success styles were not isolated to their own stylesheet');
     check($successXPath->query('//script[starts-with(@src,"assets/js/receipt-print.js?v=") and @defer]')->length===1,'Receipt print enhancement was not loaded after payment');
+    $receiptScript=$successXPath->query('//script[starts-with(@src,"assets/js/receipt-print.js?v=")]')->item(0);
+    $receiptNonce=$receiptScript->getAttribute('nonce');
+    check($receiptNonce!=='' && str_contains($receipt['headers']['content-security-policy']??'',$receiptNonce),'Browser policy blocks the receipt animation');
+    check(str_contains(file_get_contents($root.'/assets/css/receipt-success.css'),'.flash, .site-footer'),'Printed payment receipt still includes application chrome');
+    check(is_file($root.'/scripts/start-pos-kiosk.bat'),'Dedicated kiosk-printing launcher is missing');
     $savedReceipt=request('index.php?page=receipt&id='.$orderId);
     check(!str_contains($savedReceipt['body'],'data-print-experience') && !str_contains($savedReceipt['body'],'receipt-print.js') && !str_contains($savedReceipt['body'],'receipt-success.css'),'Order history receipt incorrectly replayed the payment-success experience');
+    $refreshedSuccess=request('index.php?page=receipt&id='.$orderId.'&completed=1');
+    check(dom($refreshedSuccess['body'])->query('//section[@data-print-experience and @data-auto-print="0"]')->length===1,'Refreshing a completed order would print another receipt');
     check(str_contains($receipt['body'],'₱1.38'),'Receipt does not show correct change');
     post_action('payment','complete_payment',$payload);
     check((int)scalar($db,'SELECT COUNT(*) FROM orders')===$initialOrders+1,'Repeated payment created a duplicate order');
     check(str_contains(request('index.php?page=orders&q='.$orderId)['body'],'#'.$orderId),'Order not visible after page reload');
     echo "PASS: Session cart, ₱28.62 checkout, ₱1.38 change, stock update, persistence and duplicate protection\n";
 
-    $product=post_action('products&edit=0','product_save',['id'=>0,'name'=>'PHP Canvas Tote','sku'=>'PHP-TOTE-001','category'=>'Apparel','price'=>'15.50','stock'=>10,'reorder_level'=>5,'supplier'=>'Test Supply','active'=>1]);
+    $product=post_action('products&edit=0','product_save',['id'=>0,'name'=>'PHP Canvas Tote','sku'=>'PHP-TOTE-001','category'=>'Apparel','price'=>'15.50','stock'=>10,'active'=>1]);
     $productId=(int)scalar($db,"SELECT id FROM products WHERE sku='PHP-TOTE-001'");
     check($productId>0,'Product creation failed');
-    post_action('products&edit=0','product_save',['id'=>0,'name'=>'Generated Code Product','sku'=>'','category'=>'Apparel','price'=>'10.00','stock'=>5,'reorder_level'=>2,'supplier'=>'Test Supply','active'=>1]);
+    post_action('products&edit=0','product_save',['id'=>0,'name'=>'Generated Code Product','sku'=>'','category'=>'Apparel','price'=>'10.00','stock'=>5,'active'=>1]);
     $generatedCode=(string)scalar($db,"SELECT sku FROM products WHERE name='Generated Code Product'");
     check((bool)preg_match('/^POS-\d{6}(?:-\d+)?$/D',$generatedCode),'Blank product code was not generated safely');
-    $duplicate=post_action('products&edit=0','product_save',['id'=>0,'name'=>'Duplicate Code Product','sku'=>strtolower($generatedCode),'category'=>'Apparel','price'=>'10.00','stock'=>5,'reorder_level'=>2,'supplier'=>'Test Supply','active'=>1]);
+    $duplicate=post_action('products&edit=0','product_save',['id'=>0,'name'=>'Duplicate Code Product','sku'=>strtolower($generatedCode),'category'=>'Apparel','price'=>'10.00','stock'=>5,'active'=>1]);
     check(str_contains($duplicate['body'],'product code is already in use'),'Product codes are not unique regardless of letter case');
     $productForm=request('index.php?page=products&edit='.$productId);
     check(str_contains($productForm['body'],'Price (₱)'),'Product price field does not label pesos');
+    $productXPath=dom($productForm['body']);
+    check($productXPath->query('//input[@name="sku" and @aria-describedby="barcode-help barcode-status"]')->length===1,'Product barcode field is not scan-ready');
+    check($productXPath->query('//button[@id="toggle-stock-scan" and @aria-pressed="false"]')->length===1,'Product form has no optional stock scan counter');
+    check($productXPath->query('//input[@name="supplier"] | //input[@name="reorder_level"]')->length===0,'Removed product fields are still rendered');
+    check($productXPath->query('//script[@src="assets/js/product-stock-scanner.js" and @defer]')->length===1,'Product stock scanner was not loaded');
     $productValues=form_values($productForm['body'],'product_save');
     $productValues['price']='18.50';
     request('index.php?page=products&edit='.$productId,$productValues);
@@ -243,6 +260,11 @@ try {
     $print=request('index.php?page=receipt&id='.$orderId.'&print=1');
     check(str_contains($print['body'],'paper-58mm'),'Print layout not applied');
     check(str_contains($print['body'],'₱28.62') && str_contains($print['body'],'PHT'),'Printed receipt does not use pesos and Philippine time');
+    $printXPath=dom($print['body']);
+    check($printXPath->query('//div[contains(@class,"receipt-modern")]')->length===1,'Modern thermal receipt layout was not rendered');
+    check($printXPath->query('//section[@aria-label="Order information"]')->length===1,'Receipt is missing cashier and order information');
+    check($printXPath->query('//section[@aria-label="Payment information"]')->length===1,'Receipt is missing payment information');
+    check(str_contains($print['body'],'Tax (10%)'),'Receipt does not show the configured tax rate');
     check(str_contains($print['body'],'Order barcode '.$orderId),'Server barcode missing');
     check(!str_contains($print['body'],'<script'),'Printing requires JavaScript');
     foreach(['Card','GCash'] as $method) {

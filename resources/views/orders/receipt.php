@@ -4,30 +4,31 @@ $receiptParams=$isPreview?['preview'=>1]:($isTest?['test'=>1]:['id'=>$receipt['i
 if(!empty($paymentSuccess)):
     $change=$receipt['payment']==='Cash' ? max(0,(int)$receipt['received']-(int)$receipt['total']) : 0;
 ?>
-<section class="payment-success" data-print-experience aria-labelledby="payment-success-title">
+<section class="payment-success" data-print-experience data-auto-print="<?= $autoPrintReceipt?'1':'0' ?>" aria-labelledby="payment-success-title">
     <div class="success-catalog" aria-hidden="true">
         <?php foreach(array_slice($snapshot['products'],0,8) as $p): ?><div class="success-product"><?= product_art($p['image']) ?><span><?= e($p['name']) ?></span></div><?php endforeach ?>
     </div>
     <div class="success-workspace">
-        <section class="success-summary panel">
+        <section class="success-summary">
             <div class="success-mark"><?= icon('check') ?></div>
-            <p class="success-eyebrow">Order completed</p>
             <h1 id="payment-success-title">Payment Successful!</h1>
             <p class="success-invoice">Order #<?= (int)$receipt['id'] ?> · <?= date_time($receipt['created_at']) ?></p>
-            <div class="success-amount"><span>Total amount paid</span><strong><?= money($receipt['total']) ?></strong></div>
-            <dl class="success-details">
-                <div><dt>Payment method</dt><dd><?= e($receipt['payment']) ?></dd></div>
-                <?php if($receipt['payment']==='Cash'): ?><div><dt>Amount received</dt><dd><?= money($receipt['received']) ?></dd></div><div><dt>Change due</dt><dd><?= money($change) ?></dd></div><?php else: ?><div><dt>Reference</dt><dd><?= e($receipt['reference']) ?></dd></div><?php endif ?>
-                <div><dt>Items sold</dt><dd><?= total($receipt['items'],'quantity') ?></dd></div>
-            </dl>
+            <div class="success-payment-card">
+                <div class="success-amount"><span>Total amount paid</span><strong><?= money($receipt['total']) ?></strong></div>
+                <dl class="success-details">
+                    <div><dt>Payment method</dt><dd><?= e($receipt['payment']) ?></dd></div>
+                    <?php if($receipt['payment']==='Cash'): ?><div><dt>Amount received</dt><dd><?= money($receipt['received']) ?></dd></div><div><dt>Change due</dt><dd><?= money($change) ?></dd></div><?php else: ?><div><dt>Reference</dt><dd><?= e($receipt['reference']) ?></dd></div><?php endif ?>
+                    <div><dt>Items sold</dt><dd><?= total($receipt['items'],'quantity') ?></dd></div>
+                </dl>
+            </div>
+            <div class="success-saved"><?= icon('file') ?><span><strong>Receipt saved</strong><small>Available in Orders for reprinting.</small></span></div>
             <div class="success-actions">
                 <a class="button" href="<?= e(url('pos')) ?>"><?= icon('plus') ?> New Order</a>
                 <a class="button success-print" data-print-receipt href="<?= e(url('receipt',['id'=>$receipt['id'],'print'=>1])) ?>"><?= icon('printer') ?> Print Receipt</a>
             </div>
-            <p class="print-fallback">If automatic printing is unavailable, the print-ready receipt will open instead.</p>
         </section>
         <section class="receipt-stage" aria-label="Receipt preview">
-            <div class="receipt-stage-header"><div><span>Receipt preview</span><strong><?= e($settings['paper']) ?> paper</strong></div><div class="receipt-motion-controls"><button class="button small" type="button" data-pause-receipt aria-pressed="false"><?= icon('pause') ?><span>Pause</span></button><button class="button small" type="button" data-replay-receipt><?= icon('play') ?> Replay</button></div></div>
+            <div class="receipt-stage-header"><div><span>Receipt preview</span><strong><?= e($settings['paper']) ?> paper</strong></div></div>
             <div class="printer-slot" aria-hidden="true"><span></span></div>
             <div class="receipt-feed paper-<?= e(strtolower($settings['paper'])) ?>" data-receipt-paper><?php render_receipt($receipt,$settings); ?></div>
             <p class="print-status" data-print-status role="status" aria-live="polite">Receipt ready to print.</p>

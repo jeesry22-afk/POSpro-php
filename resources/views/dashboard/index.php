@@ -22,7 +22,7 @@ page_heading('Good morning, '.$firstName.'!',"Here's what's happening with your 
     <?php stat_card('Sales Before Tax',money(total($selectedOrders,'subtotal')),'cart','','In the selected period'); ?>
     <?php stat_card('Orders',count($selectedOrders),'file','green-card','Completed in the selected period'); ?>
     <?php stat_card('Revenue',money(total($selectedOrders,'total')),'coins','purple-card','Sales including tax'); ?>
-    <?php stat_card('Low Stock',count($lowStock),'alert','red-card','Products at or below reorder level'); ?>
+    <?php stat_card('Out of Stock',count($outOfStock),'alert','red-card','Products that need restocking'); ?>
 </div>
 <div class="dashboard-overview">
     <section class="panel sales-overview-panel">
